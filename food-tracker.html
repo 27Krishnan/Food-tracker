@@ -121,7 +121,7 @@ td.n,th.n{text-align:end}
 <div id="banner" class="banner" hidden></div>
 <div class="band"><div class="wrap">
   <div class="top">
-    <h1>Food tracker</h1>
+    <h1>Food tracker <span id="syncDot" style="font-size:11.5px;font-weight:600;opacity:.85"></span></h1>
     <div class="tabs">
       <button id="t-today" data-tab="today" aria-pressed="true">Today</button>
       <button id="t-history" data-tab="history" aria-pressed="false">History</button>
@@ -202,7 +202,18 @@ td.n,th.n{text-align:end}
 <div id="vSettings" hidden>
   <section class="grid">
     <div>
-      <h2>Move your log between phone and PC</h2>
+      <h2>Sync phone and PC</h2>
+      <div class="card">
+        <p class="muted" style="margin-top:0">Free sync through your own private GitHub repository. Each device saves its log there and merges what the other device added, so nothing is lost. The token stays only in this browser and is never put in your data or backups.</p>
+        <div class="line">
+          <div><label for="g-owner">GitHub user name</label><input id="g-owner" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+          <div><label for="g-repo">Private repo name</label><input id="g-repo" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+          <div style="flex-basis:100%"><label for="g-token">Token (fine-grained, only this repo)</label><input id="g-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="paste the token here"></div>
+          <button class="pri" id="gSave">Save and sync</button><button id="gSync">Sync now</button><button id="gForget">Forget token</button>
+        </div>
+        <p class="muted" id="gNote" style="margin-bottom:0"></p>
+      </div>
+      <h2>Backup file (optional)</h2>
       <div class="card">
         <p class="muted" style="margin-top:0">Phone and PC each keep their own copy in the browser. Nothing syncs by itself: you move it with a backup file. <b>Share backup</b> sends the file straight to Dropbox, Google Drive, WhatsApp or mail. On the other device, <b>Import backup</b> adds what is missing and never makes duplicates.</p>
         <div class="line"><button class="pri" id="shareJson">Share backup</button><button id="expJson">Download backup</button><button id="impBtn">Import backup</button></div>
@@ -753,7 +764,7 @@ const qtxt=q=>q===0.5?'½':q%1===0.5?Math.floor(q)+'½':String(r1(q));
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\u0B80-\u0BFF]+/g,'').replace(/oo/g,'u').replace(/ee/g,'i').replace(/aa/g,'a').replace(/th/g,'t').replace(/dh/g,'d').replace(/zh/g,'l').replace(/bh/g,'b').replace(/sh/g,'s').replace(/ph/g,'p').replace(/kh/g,'k').replace(/w/g,'v').replace(/y/g,'i').replace(/(.)\1+/g,'$1');
 
-const S={days:{},set:{...DEF},custom:[],over:{},vessels:DEFV.map(v=>({...v})),qd:null,pv:"",pf:1,pn:1,pml:100,cur:today(),meal:guessMeal(),tab:'today',cat:'',range:7,hv:'days',pick:null,pq:1,pad:{},pu:'n',pgv:100,more:false,edit:null,fe:null};
+const S={days:{},set:{...DEF},custom:[],over:{},vessels:DEFV.map(v=>({...v})),qd:null,ts:{},del:{},idx:{},pv:"",pf:1,pn:1,pml:100,cur:today(),meal:guessMeal(),tab:'today',cat:'',range:7,hv:'days',pick:null,pq:1,pad:{},pu:'n',pgv:100,more:false,edit:null,fe:null};
 
 function day(d){return S.days[d]||(S.days[d]={date:d,food:[],act:[],steps:0,weight:null})}
 function weightOn(d){let best=null;for(const k in S.days){const w=S.days[k].weight;if(w&&k<=d&&(!best||k>best))best=k}return best?S.days[best].weight:S.set.weight}
@@ -778,9 +789,10 @@ let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on'
 
 /* ---------- storage ---------- */
 function cleanDays(){const o={};for(const k in S.days){const x=S.days[k];if(x.food.length||x.act.length||x.steps||x.weight)o[k]=x}return o}
-function dump(){return{app:'food-tracker',v:2,days:cleanDays(),set:S.set,custom:S.custom,over:S.over,vessels:S.vessels,at:Date.now()}}
+function dump(){return{app:'food-tracker',v:3,days:cleanDays(),set:S.set,custom:S.custom,over:S.over,vessels:S.vessels,ts:S.ts,del:S.del,at:Date.now()}}
 function cleanVes(v){return{id:txt(v.id,40),n:txt(v.n,40),ml:num0(v.ml),at:num0(v.at)}}
-function persist(){render();try{localStorage.setItem(KEY,JSON.stringify(dump()))}catch(e){warnStore()}}
+function persist(){render();stamp();saveLocal();scheduleSync()}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(dump()))}catch(e){warnStore()}}
 function meta(){try{return JSON.parse(localStorage.getItem(MKEY)||'{}')}catch(e){return{}}}
 function setMeta(m){try{localStorage.setItem(MKEY,JSON.stringify({...meta(),...m}))}catch(e){}}
 function warnStore(){const bn=$('banner');bn.hidden=false;bn.textContent='This browser is not letting the page save. On the phone, open Chrome and type file:///sdcard/Download/food-tracker.html in the address bar, then bookmark it.'}
@@ -793,10 +805,11 @@ function load(){
   try{
     const raw=localStorage.getItem(KEY);
     if(raw){const o=JSON.parse(raw);for(const k in (o.days||{})){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const x=o.days[k]||{};S.days[k]={date:k,food:(x.food||[]).map(cleanFood),act:(x.act||[]).map(cleanAct),steps:num0(x.steps),weight:x.weight?num0(x.weight):null}}
-      S.set={...DEF,...(o.set||{})};S.custom=Array.isArray(o.custom)?o.custom.map(cleanCustom):[];S.over=cleanOver(o.over);if(Array.isArray(o.vessels))S.vessels=o.vessels.map(cleanVes).filter(v=>v.id&&v.ml>0)}
+      S.set={...DEF,...(o.set||{})};S.custom=Array.isArray(o.custom)?o.custom.map(cleanCustom):[];S.over=cleanOver(o.over);if(Array.isArray(o.vessels))S.vessels=o.vessels.map(cleanVes).filter(v=>v.id&&v.ml>0);S.ts=cleanNumMap(o.ts);S.del=cleanNumMap(o.del)}
     localStorage.setItem(KEY+'.t','1');localStorage.removeItem(KEY+'.t');
   }catch(e){warnStore()}
   try{navigator.storage?.persist?.()}catch(e){}
+  S.idx=idxOf(flatState());
 }
 function merge(o){
   let nf=0,na=0,nd=0;const days=o&&o.days;if(!days||typeof days!=='object')throw new Error('bad');
@@ -896,7 +909,7 @@ function renderSettings(){
   if(document.activeElement!==$('s-batter'))$('s-batter').value=S.set.batterMl||'';if(document.activeElement!==$('s-dosaig'))$('s-dosaig').value=S.set.dosaiG||'';
   const db=dosaBase(),kd=food('kd');$('dosaNote').textContent=db?'Plain kal dosai now counts as '+kd.k+' kcal ('+Math.round(db.k)+' from '+db.src.replace('your ','your ')+' + about 11 kcal tawa oil).'+(num0(S.set.dosaiG)>0?' Clear the weight box to go back to batter.':' Tip: 1.5 ladles of 50 ml = 75 ml.'):'Using the standard 60 g dosai.';
   const po=S.set.pouch||{};for(const [i,k] of [['o-ml','ml'],['o-open','open'],['o-done','done'],['o-left','left'],['o-people','people'],['o-share','share']])if(document.activeElement!==$(i))$(i).value=po[k]||'';
-  $('oilNote').textContent=oilText(po);
+  $('oilNote').textContent=oilText(po);renderSync();
   bkNote();
 }
 function oilText(po){if(!po||!po.open)return'Fill in the dates of one pouch to see your daily share.';const end=po.done||today(),days=Math.round((parse(end)-parse(po.open))/864e5)+1;if(days<1)return'The finished date is before the opened date.';const used=po.done?num0(po.ml):num0(po.ml)-num0(po.left);if(!po.done&&!(num0(po.left)>0))return'Still in use: add a guess of the ml left, or the finished date when it runs out.';if(used<=0)return'Check the pouch size and ml left.';const house=used/days,share=num0(po.share)>0?num0(po.share)/100:1/Math.max(1,num0(po.people)),mine=house*share,tsp=mine/5,kc=mine*0.92*9;
@@ -1036,9 +1049,68 @@ $('impFile').addEventListener('change',async e=>{const f=e.target.files[0];e.tar
 $('actType').innerHTML=ACTS.map(a=>'<option value="'+a[0]+'">'+a[1]+(a[2]?' (MET '+a[2]+')':'')+'</option>').join('');
 $('actType').addEventListener('change',()=>{$('metBox').hidden=$('actType').value!=='other'});
 if(window.ResizeObserver)new ResizeObserver(()=>{if(S.tab==='history')drawW()}).observe($('wchart'));
+/* ---------- sync through a private GitHub repo ---------- */
+const SKEY='ffl.sync',TKEY='ffl.token';
+function cleanNumMap(m){const o={};if(m&&typeof m==='object')for(const k in m){const v=num0(m[k]);if(v>0)o[txt(k,90)]=v}return o}
+function flatState(){const o={};for(const d in S.days){const x=S.days[d];for(const f of x.food)o['f:'+f.id]={...f,d};for(const a of x.act)o['a:'+a.id]={...a,d};if(x.steps)o['s:'+d]=x.steps;if(x.weight)o['w:'+d]=x.weight}
+ for(const c of S.custom)o['c:'+c.id]=c;for(const v of S.vessels)o['v:'+v.id]=v;for(const id in S.over)o['o:'+id]=S.over[id];o.set=S.set;return o}
+function flatDoc(doc){const o={};const days=(doc&&doc.days)||{};for(const d in days){if(!/^\d{4}-\d\d-\d\d$/.test(d))continue;const x=days[d]||{};for(const f of x.food||[])if(f&&f.id)o['f:'+f.id]={...cleanFood(f),d};for(const a of x.act||[])if(a&&a.id)o['a:'+a.id]={...cleanAct(a),d};if(num0(x.steps))o['s:'+d]=num0(x.steps);if(num0(x.weight))o['w:'+d]=num0(x.weight)}
+ for(const c of (doc&&doc.custom)||[])if(c&&c.id)o['c:'+c.id]=cleanCustom(c);for(const v of (doc&&doc.vessels)||[])if(v&&v.id&&num0(v.ml)>0)o['v:'+v.id]=cleanVes(v);const ov=cleanOver(doc&&doc.over);for(const id in ov)o['o:'+id]=ov[id];if(doc&&doc.set&&typeof doc.set==='object')o.set={...DEF,...doc.set};return o}
+function idxOf(fl){const o={};for(const k in fl)o[k]=JSON.stringify(fl[k]);return o}
+function stamp(){const now=Date.now(),ix=idxOf(flatState());for(const k in ix)if(S.idx[k]!==ix[k]){S.ts[k]=now;delete S.del[k]}for(const k in S.idx)if(!(k in ix)){S.del[k]=now;delete S.ts[k]}S.idx=ix}
+function mergeFlat(A,B){const keys=new Set([...Object.keys(A.f),...Object.keys(B.f),...Object.keys(A.del),...Object.keys(B.del)]),f={},ts={},del={};
+ for(const k of keys){const a=k in A.f?{v:A.f[k],t:num0(A.ts[k])}:null,b=k in B.f?{v:B.f[k],t:num0(B.ts[k])}:null;
+  const w=a&&b?(b.t>a.t?b:a.t>b.t?a:(k[0]==='s'&&b.v>a.v?b:a)):(a||b);const D=Math.max(num0(A.del[k]),num0(B.del[k]));
+  if(w&&!(D>0&&D>=w.t)){f[k]=w.v;if(w.t)ts[k]=w.t}else if(D>0)del[k]=D}
+ return{f,ts,del}}
+function applyFlat(m){const days={};const dd=d=>days[d]||(days[d]={date:d,food:[],act:[],steps:0,weight:null});const custom=[],vessels=[],over={};let set=S.set;
+ for(const k in m.f){const v=m.f[k],i=k.indexOf(':'),kind=k.slice(0,i),id=k.slice(i+1);
+  if(kind==='f'){const{d,...f}=v;if(/^\d{4}-\d\d-\d\d$/.test(d||''))dd(d).food.push(cleanFood(f))}
+  else if(kind==='a'){const{d,...a}=v;if(/^\d{4}-\d\d-\d\d$/.test(d||''))dd(d).act.push(cleanAct(a))}
+  else if(kind==='s')dd(id).steps=num0(v);else if(kind==='w')dd(id).weight=num0(v);
+  else if(kind==='c')custom.push(cleanCustom(v));else if(kind==='v')vessels.push(cleanVes(v));else if(kind==='o')over[id]=cleanOver({[id]:v})[id];else if(k==='set')set={...DEF,...v}}
+ for(const d in days){days[d].food.sort((x,y)=>x.at-y.at);days[d].act.sort((x,y)=>x.at-y.at)}
+ S.days=days;S.custom=custom;S.vessels=vessels;S.over=over;S.set=set;S.ts=m.ts;S.del=m.del;S.idx=idxOf(flatState());saveLocal()}
+const canon=(f,ts,del)=>JSON.stringify(Object.keys(f).sort().map(k=>[k,f[k],num0(ts[k])]))+JSON.stringify(Object.keys(del).sort().map(k=>[k,del[k]]));
+function syncCfg(){const d={owner:'27Krishnan',repo:'food-tracker-data',branch:'main',path:'data.json'};try{return{...d,...JSON.parse(localStorage.getItem(SKEY)||'{}')}}catch(e){return d}}
+function token(){try{return localStorage.getItem(TKEY)||''}catch(e){return''}}
+const b64e=s=>{const by=new TextEncoder().encode(s);let bin='';for(let i=0;i<by.length;i+=0x8000)bin+=String.fromCharCode.apply(null,by.subarray(i,i+0x8000));return btoa(bin)};
+const b64d=s=>{const bin=atob(String(s).replace(/\s/g,''));const by=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)by[i]=bin.charCodeAt(i);return new TextDecoder().decode(by)};
+let syncing=false,again=false,syncT=null;
+function scheduleSync(ms){if(!token())return;clearTimeout(syncT);syncT=setTimeout(()=>syncNow(false),ms??4000)}
+function setSync(msg,kind){S.syncMsg=msg;S.syncKind=kind;const g=$('gNote');if(g)g.textContent=msg;const dot=$('syncDot');if(dot)dot.textContent=!token()?'':kind==='ok'?'· synced':kind==='bad'?'· not synced':kind==='off'?'· offline':'· syncing'}
+function ghHeaders(json){const h={'Accept':'application/vnd.github+json','Authorization':'Bearer '+token(),'X-GitHub-Api-Version':'2022-11-28'};if(json)h['Content-Type']='application/json';return h}
+function ghUrl(cfg,file){return'https://api.github.com/repos/'+encodeURIComponent(cfg.owner)+'/'+encodeURIComponent(cfg.repo)+(file?'/contents/'+cfg.path.split('/').map(encodeURIComponent).join('/'):'')}
+function httpErr(st){const e=new Error('http '+st);e.status=st;return e}
+async function getRemote(cfg){const r=await fetch(ghUrl(cfg,true)+'?ref='+encodeURIComponent(cfg.branch),{headers:ghHeaders(),cache:'no-store'});
+ if(r.status===404){const rr=await fetch(ghUrl(cfg,false),{headers:ghHeaders(),cache:'no-store'});if(rr.ok)return{doc:{},sha:null};throw httpErr(rr.status===403?403:404)}
+ if(!r.ok)throw httpErr(r.status);const j=await r.json();let text='';
+ if(j.content)text=b64d(j.content);else if(j.size>0){const raw=await fetch(ghUrl(cfg,true)+'?ref='+encodeURIComponent(cfg.branch),{headers:{...ghHeaders(),'Accept':'application/vnd.github.raw'},cache:'no-store'});if(!raw.ok)throw httpErr(raw.status);text=await raw.text()}
+ let doc={};if(text.trim()){try{doc=JSON.parse(text)}catch(e){throw httpErr('json')}}return{doc,sha:j.sha||null}}
+function errText(e){const st=e&&e.status;if(st===401)return'GitHub did not accept the token. Check it, or make a new one.';if(st===403)return'The token cannot write to this repo. Give it Contents: Read and write for this repo.';if(st===404)return'Repo not found. Check the user name and repo name, and that the token includes this repo.';if(st==='json')return'data.json in the repo is not readable. Do not edit it by hand.';if(st===409||st===422)return'Both devices saved at the same moment. Tap Sync now again.';if(!navigator.onLine||(e&&e.name==='TypeError'))return'Offline. Your entries are safe on this device and will sync when you are online.';return'Sync did not work ('+(st||'error')+'). Your entries are safe on this device.'}
+async function syncNow(manual){if(!token()){if(manual)setSync('Paste your token first.','bad');return}if(syncing){again=true;return}syncing=true;setSync('Syncing…','');const cfg=syncCfg();
+ try{let done=false;for(let n=0;n<4&&!done;n++){
+   const{doc,sha}=await getRemote(cfg);stamp();
+   const R={f:flatDoc(doc),ts:cleanNumMap(doc.ts),del:cleanNumMap(doc.del)},L={f:flatState(),ts:S.ts,del:S.del};
+   applyFlat(mergeFlat(L,R));render();
+   const out=JSON.stringify(dump()),mine=flatDoc(JSON.parse(out));
+   if(sha&&canon(mine,S.ts,S.del)===canon(R.f,R.ts,R.del)){done=true;break}
+   const put=await fetch(ghUrl(cfg,true),{method:'PUT',headers:ghHeaders(true),body:JSON.stringify({message:'Food tracker sync',content:b64e(out),branch:cfg.branch,...(sha?{sha}:{})})});
+   if(put.ok){done=true;break}
+   if(put.status===409||put.status===422)continue;throw httpErr(put.status)}
+  if(!done)throw httpErr(409);
+  setMeta({synced:Date.now()});setSync('Synced at '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})+'.','ok');
+ }catch(e){setSync(errText(e),(!navigator.onLine||(e&&e.name==='TypeError'))?'off':'bad')}
+ finally{syncing=false;if(again){again=false;scheduleSync(500)}}}
+function renderSync(){const c=syncCfg();if(document.activeElement!==$('g-owner'))$('g-owner').value=c.owner;if(document.activeElement!==$('g-repo'))$('g-repo').value=c.repo;$('gForget').hidden=!token();$('gSync').hidden=!token();if(!S.syncMsg)setSync(token()?'Token saved on this device. Tap Sync now.':'Not set up yet. See the steps you were sent.','');else setSync(S.syncMsg,S.syncKind)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='gSave'){const c={...syncCfg(),owner:$('g-owner').value.trim()||'27Krishnan',repo:$('g-repo').value.trim()||'food-tracker-data'};const tk=$('g-token').value.trim();try{localStorage.setItem(SKEY,JSON.stringify(c));if(tk)localStorage.setItem(TKEY,tk)}catch(err){}$('g-token').value='';renderSync();syncNow(true)}
+ if(b.id==='gSync')syncNow(true);
+ if(b.id==='gForget'){try{localStorage.removeItem(TKEY)}catch(err){}S.syncMsg='';renderSync();toast('Token removed from this device')}});
+addEventListener('online',()=>scheduleSync(500));
 let lastToday=today();
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const t=today();if(t!==lastToday){if(S.cur===lastToday)S.cur=t;lastToday=t}render()});
-likeOptions();renderQuick();load();render();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const t=today();if(t!==lastToday){if(S.cur===lastToday)S.cur=t;lastToday=t}render();scheduleSync(300)});
+likeOptions();renderQuick();load();render();renderSync();scheduleSync(300);
 }
 </script>
 </body>
