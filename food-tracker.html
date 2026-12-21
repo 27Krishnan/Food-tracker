@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d6a3b">
+<title>Food tracker</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#13201a;--mute:#5a6d61;--leaf:#1d6a3b;--soft:#f1f6f2;--line:#dfe8e2;--acc:#f2b705;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1610;--ink:#e6efe8;--mute:#9cb1a3;--leaf:#17502e;--soft:#152219;--line:#24382b;--bad:#ff8a7a}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Tamil","Latha",sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.15}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:9px;min-height:40px;padding:0 12px;background:var(--soft);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+input,select{font-size:16px;min-height:40px;border:1px solid var(--line);border-radius:9px;padding:0 10px;background:var(--bg);width:100%}
+.pri{background:var(--leaf);color:#fff}
+.sm{min-height:32px;padding:0 9px;font-size:13px;border-radius:8px}
+.ic{min-width:34px;min-height:34px;padding:0;border-radius:50%;font-size:18px;line-height:1}
+.band{background:var(--leaf);color:#fff;padding:8px 12px 12px;position:sticky;top:0;z-index:5}
+.wrap{max-width:1180px;margin:0 auto}
+.top{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.top h1{font-size:18px;font-weight:700}
+.tabs{display:flex;gap:2px;background:rgba(255,255,255,.14);border-radius:10px;padding:3px}
+.tabs button{background:transparent;color:#fff;min-height:32px;padding:0 10px;font-size:14px}
+.tabs button[aria-pressed=true]{background:#fff;color:#15482a}
+.dnav{display:flex;align-items:center;gap:6px;margin:8px 0 6px}
+.dnav button{background:rgba(255,255,255,.16);color:#fff;min-width:36px;min-height:34px;padding:0}
+.dnav h2{font-size:16px;flex:1;text-align:center;font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.st{background:rgba(255,255,255,.12);border-radius:10px;padding:6px 8px}
+.st span{display:block;font-size:11px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st b{font-size:19px;font-weight:700;display:block;line-height:1.15}
+.st i{font-style:normal;font-size:11px;opacity:.85;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:5px;border-radius:3px;background:rgba(255,255,255,.22);margin-top:4px;overflow:hidden}
+.bar div{height:100%;background:var(--acc)}
+.bar div.over{background:#ff7a66}
+.note{margin:6px 0 0;font-size:12.5px;opacity:.92}
+main{padding:10px 12px 40px}
+.grid{display:grid;gap:14px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.st b{font-size:24px}.st span,.st i{font-size:12.5px}.band{position:static}}
+section>h2{font-size:17px;margin:4px 0 6px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.meal{background:var(--soft);border-radius:12px;padding:6px 10px;margin-bottom:8px}
+.mh{display:flex;align-items:center;gap:6px;padding:2px 0}
+.mh b{font-size:14.5px}
+.mh span{color:var(--mute);font-size:12.5px;flex:1}
+.row{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line);width:100%;background:transparent;border-radius:0;text-align:start;font-weight:400;min-height:42px}
+.row .nm{flex:1}
+.row .nm small{display:block;color:var(--mute);font-size:12px}
+.row .kc{text-align:end;white-space:nowrap;font-weight:700}
+.row .kc small{display:block;color:var(--mute);font-weight:400;font-size:12px}
+.empty{color:var(--mute);font-size:13px;margin:3px 0}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}
+.chips .sm{font-weight:600}
+.quick{display:flex;gap:5px;overflow-x:auto;margin:0 0 8px;scrollbar-width:none}
+.quick button{flex:none}
+.tm{color:var(--mute);font-size:11.5px;margin-inline-end:4px}
+.card{background:var(--soft);border-radius:12px;padding:10px;margin-bottom:10px}
+.card h3{font-size:14.5px;margin-bottom:6px}
+.line{display:flex;gap:6px;align-items:end;flex-wrap:wrap}
+.line>*{flex:1 1 110px}
+.line>button{flex:0 0 auto}
+label{font-size:12.5px;color:var(--mute);display:block}
+.muted{color:var(--mute);font-size:13px}
+.banner{background:var(--acc);color:#1d1600;padding:8px 12px;font-weight:600;font-size:14px}
+dialog{border:0;padding:0;width:min(620px,100vw);max-width:100vw;max-height:94vh;border-radius:14px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+#sheet{height:min(94vh,900px)}
+.sh{display:flex;flex-direction:column;height:100%}
+.shtop{padding:10px 12px 8px;border-bottom:1px solid var(--line);display:grid;gap:7px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hd h2{font-size:17px}
+.seg{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}
+.seg button{flex:none;min-height:32px;font-size:13px;padding:0 10px}
+.seg button[aria-pressed=true]{background:var(--leaf);color:#fff}
+.list{overflow-y:auto;flex:1;padding:4px 12px 16px}
+.fi>button.row{padding:6px 0}
+.pick{background:var(--soft);border-radius:10px;padding:8px;margin:0 0 8px;display:grid;gap:7px}
+.qty{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.qty b{min-width:34px;text-align:center;font-size:18px}
+.adds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}
+.ad{display:flex;align-items:center;gap:4px;font-size:13px}
+.ad span{flex:1}
+.ad b{min-width:22px;text-align:center}
+.ad .ic{min-width:30px;min-height:30px;font-size:16px}
+.ad.on span{font-weight:700}
+.basenote{font-size:12.5px;color:var(--mute);background:var(--bg);border-radius:8px;padding:6px 8px}
+.seg button.sm[aria-pressed=true]{background:var(--leaf);color:#fff}
+#pg,#pml{max-width:120px}
+.lbl{font-size:12px;font-weight:600;color:var(--mute);margin:10px 0 2px}
+.dlg{padding:12px;display:grid;gap:9px}
+.nf{border:2px dashed var(--line);border-radius:12px;padding:10px;margin-top:8px;display:grid;gap:7px}
+.hrow{display:grid;grid-template-columns:78px minmax(0,1fr) 74px;gap:6px;align-items:center;padding:4px 0;font-size:13px}
+.hbar{position:relative;height:18px;background:var(--soft);border-radius:5px}
+.hbar div{height:100%;border-radius:5px;background:var(--leaf)}
+.hbar div.over{background:var(--bad)}
+.hbar i{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--acc)}
+.hrow .v{text-align:end}
+.hrow .v small{display:block;color:var(--mute);font-size:11px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-bottom:10px}
+.kpi{background:var(--soft);border-radius:10px;padding:8px 10px}
+.kpi span{display:block;font-size:12px;color:var(--mute)}
+.kpi b{font-size:20px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
+th{color:var(--mute);font-weight:600;font-size:12.5px;position:sticky;top:0;background:var(--bg)}
+td.n,th.n{text-align:end}
+.tw{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:10px}
+.pc{display:none}
+@media(min-width:900px){.pc{display:block}.phone{display:none}}
+#wchart{width:100%;height:170px;display:block}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw;font-size:14px}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:420px){.st b{font-size:17px}.tabs button{padding:0 8px;font-size:13px}.top h1{font-size:16px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="banner" class="banner" hidden></div>
+<div class="band"><div class="wrap">
+  <div class="top">
+    <h1>Food tracker</h1>
+    <div class="tabs">
+      <button id="t-today" data-tab="today" aria-pressed="true">Today</button>
+      <button id="t-history" data-tab="history" aria-pressed="false">History</button>
+      <button id="t-settings" data-tab="settings" aria-pressed="false">Settings</button>
+    </div>
+  </div>
+  <div id="bandToday">
+    <div class="dnav">
+      <button id="prev" aria-label="Previous day">‹</button>
+      <h2 id="dlabel">Today</h2>
+      <button id="next" aria-label="Next day">›</button>
+    </div>
+    <div class="sum">
+      <div class="st"><span>Eaten</span><b id="sk">0</b><i id="skt">of 1,800 kcal</i><div class="bar"><div id="skb" style="width:0"></div></div></div>
+      <div class="st"><span>Protein</span><b id="sp">0 g</b><i id="spt">of 60 g</i><div class="bar"><div id="spb" style="width:0"></div></div></div>
+      <div class="st"><span>Burned</span><b id="sb">0</b><i id="sbt">kcal activity</i></div>
+      <div class="st"><span id="sdl">Deficit</span><b id="sd">–</b><i id="sdt">estimated</i></div>
+    </div>
+    <p class="note" id="lnote"></p>
+  </div>
+</div></div>
+
+<main><div class="wrap">
+<div id="vToday" class="grid">
+  <section>
+    <h2>Food <button class="pri sm" id="addFood">+ Add food</button></h2>
+    <div class="quick" id="quickRow"></div>
+    <div id="meals"></div>
+  </section>
+  <section>
+    <h2>Activity and weight</h2>
+    <div class="card">
+      <div class="line">
+        <div><label for="steps">Steps for this day</label><input id="steps" type="number" inputmode="numeric" min="0" step="100" placeholder="e.g. 6500"></div>
+        <button class="pri" id="saveSteps">Save</button>
+      </div>
+      <p class="muted" id="stepsNote" style="margin:6px 0 0"></p>
+    </div>
+    <div class="card">
+      <h3>Workout</h3>
+      <div class="line">
+        <div style="flex-basis:100%"><select id="actType" aria-label="Workout type"></select></div>
+        <div><label for="actMin">Minutes</label><input id="actMin" type="number" inputmode="numeric" min="1" placeholder="30"></div>
+        <div id="metBox" hidden><label for="actMet">MET value</label><input id="actMet" type="number" inputmode="decimal" min="1" step="0.1" placeholder="4"></div>
+        <button class="pri" id="addAct">Add</button>
+      </div>
+      <div id="acts" style="margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <div class="line">
+        <div><label for="wIn">Weight on this day (kg)</label><input id="wIn" type="number" inputmode="decimal" min="20" max="300" step="0.1" placeholder="82"></div>
+        <button class="pri" id="saveW">Save</button>
+      </div>
+      <p class="muted" id="wNote" style="margin:6px 0 0"></p>
+    </div>
+  </section>
+</div>
+
+<div id="vHistory" hidden>
+  <section>
+    <h2>History <span class="seg" id="rangeSeg"><button data-r="7" aria-pressed="true">7 days</button><button data-r="30" aria-pressed="false">30 days</button><button data-r="90" aria-pressed="false">90 days</button></span></h2>
+    <div class="kpis" id="kpis"></div>
+    <div class="seg" id="hvSeg" style="margin-bottom:8px"><button data-hv="days" aria-pressed="true">Daily totals</button><button data-hv="entries" aria-pressed="false">Every food logged</button></div>
+    <div id="hDays">
+      <div class="phone" id="histPhone"></div>
+      <div class="pc tw" id="histPc"></div>
+      <p class="muted">Yellow mark = your top calorie target. Red = over it. Days with nothing logged are left out of averages.</p>
+    </div>
+    <div id="hEntries" hidden><div class="tw" id="entTable"></div></div>
+    <h2 style="margin-top:16px">Weight</h2>
+    <svg id="wchart" role="img" aria-label="Weight over time"></svg>
+    <p class="muted" id="wsum"></p>
+    <h2 style="margin-top:16px">For Python or Excel</h2>
+    <div class="line"><button class="pri" id="dlCsv">Download daily CSV</button><button id="dlFoodCsv">Download food log CSV</button><button id="copyCsv">Copy daily CSV</button></div>
+  </section>
+</div>
+
+<div id="vSettings" hidden>
+  <section class="grid">
+    <div>
+      <h2>Move your log between phone and PC</h2>
+      <div class="card">
+        <p class="muted" style="margin-top:0">Phone and PC each keep their own copy in the browser. Nothing syncs by itself: you move it with a backup file. <b>Share backup</b> sends the file straight to Dropbox, Google Drive, WhatsApp or mail. On the other device, <b>Import backup</b> adds what is missing and never makes duplicates.</p>
+        <div class="line"><button class="pri" id="shareJson">Share backup</button><button id="expJson">Download backup</button><button id="impBtn">Import backup</button></div>
+        <input type="file" id="impFile" accept=".json,application/json" hidden>
+        <p class="muted" id="bkNote" style="margin-bottom:0"></p>
+      </div>
+      <h2>You and your targets</h2>
+      <div class="card">
+        <div class="line">
+          <div><label for="s-weight">Weight (kg)</label><input id="s-weight" type="number" inputmode="decimal" step="0.1"></div>
+          <div><label for="s-height">Height (cm)</label><input id="s-height" type="number" inputmode="numeric"></div>
+          <div><label for="s-age">Age</label><input id="s-age" type="number" inputmode="numeric"></div>
+          <div><label for="s-sex">Sex</label><select id="s-sex"><option value="m">Male</option><option value="f">Female</option></select></div>
+          <div><label for="s-kmin">Calories low</label><input id="s-kmin" type="number" inputmode="numeric"></div>
+          <div><label for="s-kmax">Calories high</label><input id="s-kmax" type="number" inputmode="numeric"></div>
+          <div><label for="s-pmin">Protein low (g)</label><input id="s-pmin" type="number" inputmode="numeric"></div>
+          <div><label for="s-pmax">Protein high (g)</label><input id="s-pmax" type="number" inputmode="numeric"></div>
+          <div style="flex-basis:220px"><label for="s-factor">Daily routine</label><select id="s-factor"><option value="1.2">Mostly sitting (1.2)</option><option value="1.3">Light moving around (1.3)</option><option value="1.4">On my feet a lot (1.4)</option></select></div>
+          <button class="pri" id="saveSet">Save</button>
+        </div>
+        <p class="muted" id="setNote" style="margin-bottom:0"></p>
+      </div>
+    </div>
+    <div>
+      <h2>My vessels and my dosai</h2>
+      <div class="card">
+        <p class="muted" style="margin-top:0">Measure each ladle, bowl or bottle once. Then log food as "Sambar karandi × 2" or "Bottle, half" instead of guessing cups.</p>
+        <div id="vesList"></div>
+        <div class="lbl">Add or update a vessel</div>
+        <div class="line">
+          <div style="flex-basis:100%"><label for="v-n">Name</label><input id="v-n" maxlength="40" placeholder="e.g. Steel tumbler"></div>
+          <div style="flex-basis:220px"><label for="v-how">How you measured</label><select id="v-how"><option value="ml">I know the ml (water fill or a known bottle)</option><option value="dim">Top width, bottom width and height</option></select></div>
+          <div id="vMl"><label for="v-ml">ml when full</label><input id="v-ml" type="number" inputmode="decimal" min="1"></div>
+        </div>
+        <div class="line" id="vDim" hidden>
+          <div><label for="v-top">Top width (cm)</label><input id="v-top" type="number" inputmode="decimal" min="0" step="0.1"></div>
+          <div><label for="v-bot">Bottom width (cm)</label><input id="v-bot" type="number" inputmode="decimal" min="0" step="0.1"></div>
+          <div><label for="v-h">Height (cm)</label><input id="v-h" type="number" inputmode="decimal" min="0" step="0.1"></div>
+        </div>
+        <p class="muted" id="vCalc" style="margin:6px 0">Water fill: fill the vessel with water and pour it into a bottle whose ml you know, or weigh the water (1 ml = 1 g).</p>
+        <div class="line"><button class="pri" id="vSave">Save vessel</button><button id="addBowl">+ Rice bowl</button></div>
+        <div class="lbl">My dosai</div>
+        <div class="line">
+          <div><label for="s-batter">Batter per dosai (ml)</label><input id="s-batter" type="number" inputmode="decimal" min="0"></div>
+          <div><label for="s-dosaig">Or: my cooked dosai weighs (g)</label><input id="s-dosaig" type="number" inputmode="decimal" min="0" placeholder="optional"></div>
+          <button class="pri" id="saveDosa">Save</button>
+        </div>
+        <p class="muted" id="dosaNote" style="margin-bottom:0"></p>
+      </div>
+      <h2>Cooking oil estimate</h2>
+      <div class="card">
+        <p class="muted" style="margin-top:0">Note when a pouch of oil is opened and finished. The tracker works out how much oil your house uses a day and your share.</p>
+        <div class="line">
+          <div><label for="o-ml">Pouch size (ml)</label><input id="o-ml" type="number" inputmode="numeric" min="1" placeholder="1000"></div>
+          <div><label for="o-open">Opened on</label><input id="o-open" type="date"></div>
+          <div><label for="o-done">Finished on (blank if still in use)</label><input id="o-done" type="date"></div>
+          <div><label for="o-left">If still in use: ml left (guess)</label><input id="o-left" type="number" inputmode="numeric" min="0"></div>
+          <div><label for="o-people">People eating at home</label><input id="o-people" type="number" inputmode="numeric" min="1" placeholder="2"></div>
+          <div><label for="o-share">Your share (%)</label><input id="o-share" type="number" inputmode="numeric" min="1" max="100" placeholder="auto"></div>
+          <button class="pri" id="savePouch">Save</button>
+        </div>
+        <p class="muted" id="oilNote" style="margin-bottom:0"></p>
+      </div>
+      <h2>My foods and edited foods</h2>
+      <div class="card"><p class="muted" style="margin:0 0 6px">Foods you added, and built-in foods whose values you changed. Tap one to edit.</p><div id="customList"></div></div>
+      <h2>How the numbers work</h2>
+      <div class="card muted">
+        <p style="margin-top:0"><b>Food:</b> about <span id="nFoods">300</span> foods with approximate values for typical home and hotel portions, based on Indian Food Composition Tables (NIN, 2017) and USDA FoodData Central. Oil, coconut and portion size change them, so use the add-ons and edit values where you know better.</p>
+        <p><b>Activity:</b> (MET − 1) × weight × hours, the extra above resting, with MET values from the Compendium of Physical Activities. 1,000 steps ≈ 10 minutes of easy walking ≈ <span id="perK">34</span> kcal at your weight. Log either the steps or the walk, not both.</p>
+        <p style="margin-bottom:0"><b>Deficit:</b> normal day burn (Mifflin-St Jeor × routine) + activity − food. About 7,700 kcal ≈ 1 kg of body fat.</p>
+      </div>
+    </div>
+  </section>
+</div>
+</div></main>
+
+<dialog id="sheet" aria-label="Add food">
+  <div class="sh">
+    <div class="shtop">
+      <div class="hd"><h2>Add food</h2><button id="closeSheet" class="sm">Done</button></div>
+      <div class="seg" id="mealSeg"></div>
+      <input id="q" type="search" placeholder="Search: poori, இட்லி, biryani…" autocomplete="off">
+      <div class="seg" id="catSeg"></div>
+    </div>
+    <div class="list">
+      <div id="flist"></div>
+      <button id="nfOpen" class="sm" style="margin-top:8px">+ New food not in the list</button>
+      <div class="nf" id="nf" hidden>
+        <b id="nfTitle">Add a new food</b>
+        <div><label for="nf-like">Start from something similar (fills the values, then adjust)</label><select id="nf-like"></select></div>
+        <div class="line">
+          <div style="flex-basis:100%"><label for="nf-n">Name</label><input id="nf-n" maxlength="60"></div>
+          <div><label for="nf-s">Serving</label><input id="nf-s" maxlength="30" placeholder="1 piece"></div>
+          <div><label for="nf-k">kcal</label><input id="nf-k" type="number" inputmode="decimal" min="0"></div>
+          <div><label for="nf-p">Protein g</label><input id="nf-p" type="number" inputmode="decimal" min="0" step="0.1"></div>
+          <div><label for="nf-g">Grams per serving</label><input id="nf-g" type="number" inputmode="decimal" min="1" placeholder="optional"></div>
+        </div>
+        <div class="line"><button class="pri" id="nfAdd">Save and add</button><button id="nfSave">Save only</button></div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="ed" aria-label="Edit entry">
+  <div class="dlg">
+    <div class="hd"><h2 id="edTitle" style="font-size:16px">Edit</h2><button id="edClose" class="sm">Cancel</button></div>
+<div class="qty"><span class="muted" style="flex:1" id="edServ"></span><span class="seg"><button class="sm" data-emode="n" id="emN">Servings</button><button class="sm" data-emode="g" id="emG">Grams</button></span></div>
+    <div class="qty" id="edN"><button class="ic" data-eq="-0.5" aria-label="Less">−</button><b id="edQ">1</b><button class="ic" data-eq="0.5" aria-label="More">+</button></div>
+    <div id="edG" hidden><label for="ed-g">Grams eaten</label><input id="ed-g" type="number" inputmode="decimal" min="1" step="5"></div>
+    <p class="muted" id="edNote" style="margin:0"></p>
+    <div class="line">
+      <div><label for="ed-sh">Shared?</label><select id="ed-sh"><option value="1">All mine</option><option value="0.5">½ (shared by 2)</option><option value="0.333">⅓ (by 3)</option><option value="0.25">¼ (by 4)</option></select></div>
+      <div><label for="ed-m">Meal</label><select id="ed-m"></select></div>
+      <div><label for="ed-k">kcal per serving</label><input id="ed-k" type="number" inputmode="decimal" min="0"></div>
+      <div><label for="ed-p">Protein per serving</label><input id="ed-p" type="number" inputmode="decimal" min="0" step="0.1"></div>
+    </div>
+    <div><div class="lbl" style="margin-top:0">Extras you added (not in the base value)</div><div class="adds" id="edAdds"></div><button class="sm" id="edMore" style="margin-top:6px">More extras</button></div>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px"><input type="checkbox" id="ed-keep" style="width:20px;min-height:20px"> Use these kcal and protein for this food from now on</label>
+    <div class="hd"><b id="edTot"></b><span></span></div>
+    <div class="line"><button class="pri" id="edSave">Save</button><button id="edDel" style="color:var(--bad)">Remove</button></div>
+  </div>
+</dialog>
+
+<dialog id="fed" aria-label="Edit food">
+  <div class="dlg">
+    <div class="hd"><h2 style="font-size:16px">Edit food values</h2><button id="fedClose" class="sm">Cancel</button></div>
+    <div class="line">
+      <div style="flex-basis:100%"><label for="fe-n">Name</label><input id="fe-n" maxlength="60"></div>
+      <div><label for="fe-s">Serving</label><input id="fe-s" maxlength="30"></div>
+      <div><label for="fe-k">kcal</label><input id="fe-k" type="number" inputmode="decimal" min="0"></div>
+      <div><label for="fe-p">Protein g</label><input id="fe-p" type="number" inputmode="decimal" min="0" step="0.1"></div>
+      <div><label for="fe-g">Grams per serving</label><input id="fe-g" type="number" inputmode="decimal" min="1"></div>
+    </div>
+    <p class="muted" id="feNote" style="margin:0"></p>
+    <div class="line"><button class="pri" id="feSave">Save</button><button id="feReset">Back to original values</button><button id="feDel" style="color:var(--bad)">Delete food</button></div>
+  </div>
+</dialog>
+<dialog id="qd" aria-label="Quick drink">
+  <div class="dlg">
+    <div class="hd"><h2 id="qdTitle" style="font-size:16px">Tea</h2><button id="qdClose" class="sm">Cancel</button></div>
+    <p class="muted" id="qdServ" style="margin:0"></p>
+    <div><div class="lbl" style="margin-top:0">Tumblers</div><div class="qty"><button class="ic" data-qn="-0.5" aria-label="Less">−</button><b id="qdN">1</b><button class="ic" data-qn="0.5" aria-label="More">+</button></div></div>
+    <div><div class="lbl" style="margin-top:0">Sugar</div><div class="seg" id="qdSugar"></div></div>
+    <div><label for="qd-m">Time slot</label><select id="qd-m"></select></div>
+    <div class="hd"><b id="qdTot"></b><button class="pri" id="qdAdd">Add</button></div>
+  </div>
+</dialog>
+<dialog id="qa" aria-label="Quick add">
+  <div class="dlg">
+    <div class="hd"><h2 style="font-size:16px">Quick add</h2><button id="qaClose" class="sm">Cancel</button></div>
+    <p class="muted" style="margin:0">For something small or unknown. Just a name and calories; it is not saved to the food list.</p>
+    <div class="line">
+      <div style="flex-basis:100%"><label for="qa-n">What was it</label><input id="qa-n" maxlength="60" placeholder="e.g. Friend's birthday cake"></div>
+      <div><label for="qa-k">kcal</label><input id="qa-k" type="number" inputmode="decimal" min="0"></div>
+      <div><label for="qa-p">Protein g (optional)</label><input id="qa-p" type="number" inputmode="decimal" min="0" step="0.1"></div>
+      <div><label for="qa-m">Time slot</label><select id="qa-m"></select></div>
+    </div>
+    <button class="pri" id="qaAdd">Add</button>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const RAW=`kd|Kal dosai, plain|கல் தோசை|1 dosai|105|2.5|T|dosa thosai
+kdno|Kal dosai, no oil|கல் தோசை (எண்ணெய் இல்லை)|1 dosai|95|2.5|T|dosa thosai plain
+kdonion|Kal dosai, onion|வெங்காய கல் தோசை|1 dosai|130|2.8|T|dosa thosai vengaya
+kdghee|Kal dosai, ghee|நெய் கல் தோசை|1 dosai|130|2.5|T|dosa thosai nei
+kdp|Podi dosai (podi + 1 tsp oil)|பொடி தோசை|1 dosai|195|4.5|T|dosa thosai podi kal
+roast|Paper roast dosai|ரோஸ்ட் தோசை|1 dosai|170|3.5|T|dosa thosai roast
+masaladosa|Masala dosai|மசால் தோசை|1 dosai|380|7|T|masal dosa thosai
+gheeroast|Ghee roast dosai|நெய் ரோஸ்ட்|1 dosai|300|5|T|dosa thosai ghee
+setdosa|Set dosai|செட் தோசை|3 small|250|6|T|dosa thosai set
+ravadosa|Rava dosai|ரவா தோசை|1 dosai|190|3.5|T|dosa thosai rava
+onionravadosa|Onion rava dosai|வெங்காய ரவா தோசை|1 dosai|230|4|T|dosa thosai
+ragid|Ragi dosai|கேழ்வரகு தோசை|1 dosai|100|2.5|T|dosa thosai kezhvaragu
+wheatd|Wheat dosai|கோதுமை தோசை|1 dosai|110|3|T|dosa thosai godhumai
+kambud|Kambu dosai|கம்பு தோசை|1 dosai|110|3|T|bajra dosa thosai
+eggdosa|Egg dosai|முட்டை தோசை|1 dosai|190|8|T|dosa thosai muttai
+uthplain|Uthappam, plain|ஊத்தப்பம்|1|180|4.5|T|oothappam uttapam
+uthappam|Uthappam, onion|வெங்காய ஊத்தப்பம்|1|220|5|T|oothappam uttapam
+uthtomato|Uthappam, tomato|தக்காளி ஊத்தப்பம்|1|200|4.5|T|oothappam uttapam thakkali
+uthpodi|Uthappam, podi|பொடி ஊத்தப்பம்|1|230|5.5|T|oothappam uttapam
+adai|Adai, plain|அடை|1 medium|180|7|T|adai dosa
+adaionion|Adai, onion|வெங்காய அடை|1 medium|200|7.5|T|adai dosa vengaya
+pesa|Pesarattu (green gram dosai)|பெசரட்டு|1 dosai|140|7|T|pesarattu moong
+appam|Appam|ஆப்பம்|1|120|2|T|aapam palappam
+idli|Idli|இட்லி|1 (about 40 g)|60|2|T|iddli
+miniidli|Mini idli|மினி இட்லி|1 small|15|0.5|T|iddli
+gheepodiidli|Ghee podi idli|நெய் பொடி இட்லி|1|95|2.5|T|iddli nei
+ragii|Ragi idli|ராகி இட்லி|1|60|2|T|kezhvaragu
+wri|Wheat rava idli|கோதுமை ரவை இட்லி|1|65|2.5|T|
+ravai|Rava idli|ரவா இட்லி|1|80|2|T|
+oatsi|Oats idli|ஓட்ஸ் இட்லி|1|60|2.5|T|
+milleti|Millet idli|சிறுதானிய இட்லி|1|60|2|T|siruthaniyam
+sambaridli|Sambar idli|சாம்பார் இட்லி|2 idli + sambar|210|8|T|mini idli
+idiy|Idiyappam|இடியாப்பம்|1 nest|50|1|T|string hoppers noolappam
+puttur|Rice puttu|அரிசி புட்டு|1 cup|200|3|T|
+puttug|Ragi or wheat puttu|கேழ்வரகு புட்டு|1 cup|180|5|T|
+kozh|Uppu kozhukattai|உப்பு கொழுக்கட்டை|1 piece|60|1.2|T|kolukattai pidi
+paniyaram|Kuzhi paniyaram|குழி பணியாரம்|4 pieces|200|4|T|paniyaram
+upma|Rava upma|ரவா உப்புமா|1 cup|250|6|T|uppuma
+wupma|Broken wheat upma|கோதுமை உப்புமா|1 cup|230|7|T|uppuma godhumai
+semiya|Semiya upma|சேமியா உப்புமா|1 cup|230|5|T|vermicelli uppuma
+poha|Aval upma (poha)|அவல் உப்புமா|1 cup|220|4|T|poha aval
+kichadi|Rava kichadi|ரவா கிச்சடி|1 cup|260|6|T|khichdi kichdi
+pongal|Ven pongal|வெண் பொங்கல்|1 cup|300|8|T|khara pongal
+chapathi|Chapathi|சப்பாத்தி|1|110|3|T|chapati roti
+phulka|Phulka (no oil)|புல்கா|1|70|2.5|T|roti
+poori|Poori|பூரி|1 piece|100|1.8|T|puri
+poorimasala|Poori with potato masala|பூரி கிழங்கு|2 poori + masala|330|6|T|puri kizhangu
+parotta|Parotta|பரோட்டா|1 piece|260|5|T|porotta barotta
+kothu|Kothu parotta|கொத்து பரோட்டா|1 plate|500|12|T|porotta
+chilliparotta|Chilli parotta|சில்லி பரோட்டா|1 plate|550|10|T|porotta
+aloo|Aloo paratha|ஆலு பராத்தா|1|280|6|T|
+kali|Ragi kali (mudde)|கேழ்வரகு களி|1 ball|200|4.5|T|kazhi mudde
+kambukoozh|Kambu koozh|கம்பு கூழ்|1 glass|120|3|T|kool bajra
+ragikoozh|Ragi koozh|கேழ்வரகு கூழ்|1 glass|110|3|T|kool kanji
+kanji|Rice kanji|அரிசி கஞ்சி|1 bowl|120|2.5|T|ganji porridge
+oatsmilk|Oats porridge with milk|ஓட்ஸ்|1 bowl|200|8|T|oats kanji
+pzh|Pazhaya soru, plain (½ cup rice)|பழைய சோறு (வெறும்)|½ cup rice|100|2|T|pazhaiya neeragaram plain
+pz|Pazhaya soru, plain (1 cup rice)|பழைய சோறு (வெறும்)|1 cup rice|200|4|T|pazhaiya neeragaram plain
+pzhb|Pazhaya soru with buttermilk (½ cup rice)|பழைய சோறு|½ cup rice|120|4|T|pazhaiya neeragaram
+pzb|Pazhaya soru with buttermilk (1 cup rice)|பழைய சோறு|1 cup rice|220|6|T|pazhaiya neeragaram
+pzhc|Pazhaya soru with curd (½ cup rice)|பழைய சோறு தயிர்|½ cup rice|150|5.5|T|pazhaiya
+pzc|Pazhaya soru with curd (1 cup rice)|பழைய சோறு தயிர்|1 cup rice|260|8|T|pazhaiya
+rice|White rice, cooked|சாதம்|1 cup (about 150 g)|200|4|R|sadam soru
+redrice|Red or brown rice, cooked|சிவப்பு அரிசி|1 cup|215|5|R|
+millet|Millet rice (thinai, samai, varagu)|சிறுதானிய சாதம்|1 cup|190|5|R|thinai samai varagu kuthiraivali
+curdrice|Curd rice|தயிர் சாதம்|1 cup|230|6|R|thayir sadam
+lemon|Lemon rice|எலுமிச்சை சாதம்|1 cup|260|4.5|R|elumichai sadam
+puli|Tamarind rice (puliyodharai)|புளியோதரை|1 cup|300|5|R|puliyogare puli sadam
+tomato|Tomato rice|தக்காளி சாதம்|1 cup|260|5|R|thakkali sadam
+coconutrice|Coconut rice|தேங்காய் சாதம்|1 cup|320|5|R|thengai sadam
+sambarrice|Sambar rice (bisibelebath)|சாம்பார் சாதம்|1 cup|280|8|R|sambar sadam bisi bele bath
+rasamrice|Rasam rice|ரசம் சாதம்|1 cup|220|4.5|R|rasam sadam
+mintrice|Mint rice|புதினா சாதம்|1 cup|270|5|R|pudina sadam
+gheerice|Ghee rice|நெய் சோறு|1 cup|330|5|R|nei soru
+jeera|Jeera rice|சீரக சாதம்|1 cup|280|5|R|seeraga
+pulao|Veg pulao|வெஜ் புலாவ்|1 cup|280|6|R|pulav pulav
+kuska|Kuska (plain biryani rice)|குஸ்கா|1 cup|330|6|R|biryani
+vegbiryani|Veg biryani|வெஜ் பிரியாணி|1 plate|480|11|R|briyani biriyani
+chickenbiryani|Chicken biryani|சிக்கன் பிரியாணி|1 plate|600|25|R|briyani biriyani
+muttonbiryani|Mutton biryani|மட்டன் பிரியாணி|1 plate|650|26|R|briyani biriyani
+friedrice|Veg fried rice|ஃப்ரைடு ரைஸ்|1 plate|450|9|R|fried rice
+meals|South Indian meals, full plate|சாப்பாடு|1 plate|750|20|R|meals thali saapadu unlimited
+minimeals|Mini meals|மினி மீல்ஸ்|1 plate|550|14|R|meals thali
+sambar|Sambar|சாம்பார்|1 cup (150 ml)|120|6|G|sambhar
+rasam|Rasam|ரசம்|1 cup|50|1.5|G|saaru
+dal|Paruppu (cooked dal)|பருப்பு|1 cup|200|12|G|dal paruppu kadaisal
+dalfry|Dal fry or dal tadka|தால் ஃப்ரை|1 cup|220|11|G|tadka
+poriyal|Poriyal, little oil|பொரியல்|1 cup|100|3|G|thoran stir fry
+keerai|Keerai kootu|கீரை கூட்டு|1 cup|130|6|G|spinach greens
+keeraimasiyal|Keerai masiyal|கீரை மசியல்|1 cup|90|4|G|greens
+kootu|Kootu (vegetable and dal)|கூட்டு|1 cup|140|6|G|
+kuzh|Kara or vatha kuzhambu|குழம்பு|½ cup|90|1.5|G|kulambu vathal kara
+morkuzh|Mor kuzhambu|மோர் குழம்பு|1 cup|120|4|G|kulambu
+avial|Avial|அவியல்|1 cup|150|4|G|aviyal
+usili|Paruppu usili|பருப்பு உசிலி|1 cup|220|9|G|
+kurma|Vegetable kurma|வெஜ் குருமா|1 cup|200|4|G|korma kuruma
+stew|Vegetable stew (coconut milk)|வெஜ் ஸ்டூ|1 cup|180|3|G|ishtu
+potatocurry|Potato masala or curry|உருளை மசாலா|1 cup|180|3|G|urulai kizhangu
+potatofry|Potato roast|உருளை ரோஸ்ட்|1 cup|230|3|G|urulai fry
+mixveg|Mixed vegetable curry|காய்கறி குழம்பு|1 cup|150|4|G|
+pachadi|Raita or curd pachadi|தயிர் பச்சடி|½ cup|60|3|G|raita
+chana|Chana masala|சனா மசாலா|1 cup|260|11|G|chole channa
+rajma|Rajma curry|ராஜ்மா|1 cup|240|12|G|kidney beans
+mushroom|Mushroom curry|காளான் குழம்பு|1 cup|150|5|G|kalan
+pbm|Paneer butter masala|பனீர் பட்டர் மசாலா|1 cup|380|14|G|panneer
+kadaipaneer|Kadai paneer|கடாய் பனீர்|1 cup|330|15|G|panneer
+palakpaneer|Palak paneer|பாலக் பனீர்|1 cup|280|13|G|panneer
+dalmakhani|Dal makhani|தால் மக்கானி|1 cup|330|12|G|
+chickencurry|Chicken curry|சிக்கன் குழம்பு|1 cup|300|25|G|kozhi
+fishcurry|Fish curry|மீன் குழம்பு|1 cup|220|20|G|meen kulambu
+eggcurry|Egg curry (2 eggs)|முட்டை குழம்பு|1 cup|280|14|G|muttai
+muttoncurry|Mutton curry|மட்டன் குழம்பு|1 cup|340|22|G|aattu kari
+cchut|Coconut chutney|தேங்காய் சட்னி|2 tbsp|70|1|S|thengai chutni
+tchut|Tomato or mint chutney|தக்காளி / புதினா சட்னி|2 tbsp|40|0.8|S|thakkali pudina chutni
+pchut|Groundnut chutney|வேர்க்கடலை சட்னி|2 tbsp|90|3|S|peanut kadalai chutni
+ochut|Onion (kara) chutney|வெங்காய சட்னி|2 tbsp|50|0.8|S|kara chutni
+thuvaiyal|Thuvaiyal|துவையல்|2 tbsp|60|2|S|thogayal
+podi|Idli podi|இட்லி பொடி|1 tbsp|40|2|S|milagai podi gunpowder
+appr|Appalam, roasted|அப்பளம் (சுட்டது)|1|35|2.5|S|papad pappadam
+appf|Appalam, fried|அப்பளம் (பொரித்தது)|1|80|2.5|S|papad pappadam
+vadam|Vathal or vadam, fried|வத்தல் / வடாம்|2 pieces|70|0.5|S|vathal
+pickle|Pickle|ஊறுகாய்|1 tsp|15|0|S|oorugai achar
+oil|Gingelly or cooking oil|நல்லெண்ணெய்|1 tsp|45|0|S|nallennai ennai
+ghee|Ghee|நெய்|1 tsp|45|0|S|nei
+butter|Butter|வெண்ணெய்|1 tsp|36|0|S|vennai
+coconut|Grated coconut|தேங்காய் துருவல்|1 tbsp|35|0.3|S|thengai
+jaggery|Jaggery|வெல்லம்|1 tsp|20|0|S|vellam karupatti
+honey|Honey|தேன்|1 tsp|21|0|S|then
+ketchup|Tomato ketchup|கெட்சப்|1 tbsp|20|0.2|S|sauce
+vadai|Medu vadai|மெது வடை|1|135|4|N|vada ulundu
+masalavadai|Masala vadai (paruppu vadai)|மசால் வடை|1|110|4|N|paruppu vada
+sambarvadai|Sambar vadai|சாம்பார் வடை|1 with sambar|190|6|N|vada
+thayirvadai|Thayir vadai|தயிர் வடை|1|180|6|N|curd vada dahi
+keeraivadai|Keerai vadai|கீரை வடை|1|110|4|N|vada
+bonda|Potato bonda|உருளை போண்டா|1|130|2.5|N|aloo bonda
+mysorebonda|Mysore bonda|மைசூர் போண்டா|1|120|3|N|
+bajji|Bajji (onion, plantain or chilli)|பஜ்ஜி|1|75|1.2|N|bhajji vazhakkai milagai
+pakoda|Onion pakoda|வெங்காய பக்கோடா|50 g|220|4|N|pakkoda pakora
+samosa|Samosa|சமோசா|1|260|4|N|
+puffs|Veg puffs|வெஜ் பஃப்ஸ்|1|230|4|N|puff
+cutlet|Veg cutlet|வெஜ் கட்லெட்|1|150|3|N|
+vadapav|Vada pav|வடா பாவ்|1|290|6|N|
+panipuri|Pani puri|பானி பூரி|6 pieces|200|3|N|golgappa
+bhelpuri|Bhel puri|பேல் பூரி|1 plate|250|6|N|
+masalapuri|Masala puri|மசாலா பூரி|1 plate|300|7|N|
+murukku|Murukku|முறுக்கு|1 medium|90|1.5|N|chakli
+mixture|Mixture|மிக்சர்|½ cup (50 g)|270|6|N|namkeen
+thattai|Thattai|தட்டை|1|70|1.2|N|
+seedai|Seedai|சீடை|10 pieces|80|1|N|
+ribbon|Ribbon pakoda|ரிப்பன் பக்கோடா|30 g|160|3|N|
+boondi|Kara boondi|காரா பூந்தி|30 g|160|3|N|
+bananachips|Banana chips|வாழைக்காய் சிப்ஸ்|30 g|160|0.7|N|nendran
+chips|Potato chips|சிப்ஸ்|1 small packet (25 g)|135|1.7|N|lays
+masalapeanut|Masala peanuts|மசாலா கடலை|30 g|170|6|N|
+popcorn|Popcorn|பாப்கார்ன்|1 small pack (30 g)|150|3|N|
+corn|Sweet corn cup|ஸ்வீட் கார்ன்|1 cup|130|4|N|makka cholam
+makhana|Makhana, roasted|மக்கானா|20 g|70|2|N|fox nut
+sakkarai|Sakkarai pongal|சர்க்கரை பொங்கல்|1 cup|400|6|W|sweet pongal
+semiyapayasam|Semiya payasam|சேமியா பாயசம்|1 cup|280|6|W|kheer
+paalpayasam|Paal payasam|பால் பாயசம்|1 cup|300|7|W|kheer
+paruppupayasam|Paruppu payasam|பருப்பு பாயசம்|1 cup|300|7|W|
+kesari|Rava kesari|ரவா கேசரி|½ cup|280|3|W|kesari bath
+halwa|Halwa (wheat or carrot)|அல்வா|½ cup|280|3|W|halva gajar
+gulab|Gulab jamun|குலோப் ஜாமூன்|1|150|2|W|jamoon
+rasgulla|Rasgulla|ரசகுல்லா|1|120|3|W|rosogolla
+rasmalai|Rasmalai|ரசமலாய்|1|180|6|W|
+jalebi|Jalebi|ஜிலேபி|1|150|1|W|jilebi
+jangiri|Jangiri|ஜாங்கிரி|1|170|2|W|jaangiri imarti
+mysorepak|Mysore pak|மைசூர் பாக்|1 piece|190|2|W|
+laddu|Boondi laddu|லட்டு|1|185|3|W|ladoo ladu
+ravaladdu|Rava laddu|ரவா லட்டு|1|150|2|W|ladoo ladu
+besanladdu|Besan laddu|கடலை மாவு லட்டு|1|170|3|W|ladoo ladu
+adhirasam|Adhirasam|அதிரசம்|1|160|1.5|W|athirasam
+sweetkoz|Sweet kozhukattai (modak)|இனிப்பு கொழுக்கட்டை|1|110|1.5|W|modak kolukattai
+sweetpaniyaram|Sweet paniyaram|இனிப்பு பணியாரம்|4 pieces|260|3|W|
+poli|Poli (obbattu)|போளி|1|230|4|W|boli holige obbattu
+kajukatli|Kaju katli|காஜு கத்லி|1 piece|60|1|W|barfi
+barfi|Milk barfi or burfi|பால்கோவா / பர்பி|1 piece|150|3|W|burfi palkova
+chikki|Peanut chikki (kadalai mittai)|கடலை மிட்டாய்|1 piece (25 g)|120|4|W|kadalai mittai
+ellu|Ellu urundai|எள்ளு உருண்டை|1|90|2.5|W|sesame
+icecream|Ice cream|ஐஸ்கிரீம்|1 scoop|130|2|W|
+kulfi|Kulfi|குல்பி|1|160|4|W|
+chocsmall|Milk chocolate, small bar|சாக்லேட்|1 small (13 g)|70|1|W|chocolate dairy milk
+chocbar|Milk chocolate bar|சாக்லேட்|1 bar (40 g)|210|3|W|chocolate dairy milk
+darkchoc|Dark chocolate|டார்க் சாக்லேட்|20 g|110|1.5|W|chocolate
+darksq|Dark chocolate, 1 square|டார்க் சாக்லேட் துண்டு|1 square (about 5 g)|27|0.4|W|chocolate piece bit
+milksq|Milk chocolate, 1 square|சாக்லேட் துண்டு|1 square (about 6 g)|32|0.4|W|chocolate dairy milk piece bit
+candy|Candy or toffee|மிட்டாய்|1 piece (about 5 g)|20|0|W|toffee eclairs mittai sweet
+gems|Gems or Five Star (small)|ஜெம்ஸ்|1 small pack|80|0.8|W|chocolate gems five star munch kitkat
+cake|Cake|கேக்|1 slice|300|4|W|
+teah|Tea, half sugar|டீ|1 cup|60|2|D|chai tea
+tean|Tea, no sugar|டீ (சர்க்கரை இல்லை)|1 cup|45|2|D|chai tea
+teaf|Tea, full sugar|டீ|1 cup|75|2|D|chai tea
+coffee|Filter coffee, half sugar|காபி|1 cup|70|2.5|D|kaapi coffee
+coffeen|Filter coffee, no sugar|காபி (சர்க்கரை இல்லை)|1 cup|55|2.5|D|kaapi coffee
+coffeef|Filter coffee, full sugar|காபி|1 cup|85|2.5|D|kaapi coffee
+instcoffee|Instant coffee with milk, no sugar|இன்ஸ்டன்ட் காபி|1 cup|50|2.5|D|nescafe bru kaapi coffee
+black|Black tea or black coffee|கருப்பு டீ|1 cup, no sugar|5|0.3|D|green tea black coffee
+sukku|Sukku malli coffee|சுக்கு காபி|1 cup|40|1|D|chukku kaapi
+milk|Milk, no sugar|பால்|1 glass (200 ml)|120|6.5|D|paal
+milks|Milk with 1 tsp sugar|பால் சர்க்கரையுடன்|1 glass (200 ml)|140|6.5|D|paal
+milkfull|Full cream milk|முழு பால்|1 glass (200 ml)|160|6.5|D|paal
+healthdrink|Boost, Horlicks or Bournvita with milk|பூஸ்ட் / ஹார்லிக்ஸ்|1 glass|200|9|D|boost horlicks bournvita
+ragimalt|Ragi malt with milk|ராகி மால்ட்|1 glass|180|7|D|ragi kanji
+ragimaltw|Ragi malt with water, no sugar|ராகி மால்ட்|1 glass|90|2|D|ragi kanji koozh
+badammilk|Badam milk|பாதாம் பால்|1 glass|220|7|D|
+rosemilk|Rose milk|ரோஸ் மில்க்|1 glass|200|6|D|
+soymilk|Soy milk|சோயா பால்|1 glass|100|7|D|
+curd|Curd, homemade|தயிர்|1 cup (150 g)|100|5|D|thayir yogurt
+curdfull|Curd, full fat|தயிர்|1 cup (150 g)|140|6|D|thayir yogurt
+hungcurd|Greek yogurt or hung curd|கிரீக் யோகர்ட்|100 g|100|9|D|yogurt
+mor|Buttermilk|மோர்|1 glass|40|2.5|D|chaas
+lassi|Sweet lassi|லஸ்ஸி|1 glass|250|8|D|
+milkshake|Milkshake|மில்க் ஷேக்|1 glass|300|9|D|
+falooda|Falooda|ஃபலூடா|1 glass|400|8|D|
+lime|Fresh lime juice with sugar|எலுமிச்சை ஜூஸ்|1 glass|90|0.2|D|lemon juice nimbu soda
+limenosugar|Fresh lime juice, no sugar|எலுமிச்சை ஜூஸ்|1 glass|10|0.1|D|lemon juice nimbu
+cane|Sugarcane juice|கரும்பு ஜூஸ்|1 glass|180|0.5|D|karumbu
+orangejuice|Orange juice, fresh|ஆரஞ்சு ஜூஸ்|1 glass|110|1.5|D|
+mosambi|Mosambi juice|சாத்துக்குடி ஜூஸ்|1 glass|100|1|D|sathukudi sweet lime
+mangojuice|Mango drink (Maaza, Frooti)|மாம்பழ ஜூஸ்|1 glass (250 ml)|150|0|D|maaza frooti slice
+wmjuice|Watermelon juice|தர்பூசணி ஜூஸ்|1 glass|70|1|D|
+pomjuice|Pomegranate juice|மாதுளை ஜூஸ்|1 glass|130|0.5|D|
+tender|Tender coconut water|இளநீர்|1 coconut|45|1.7|D|elaneer ilaneer coconut water
+cola|Soft drink (cola)|கூல் டிரிங்க்|1 can (330 ml)|140|0|D|coke pepsi soda cool drink
+cheese|Cheese slice|சீஸ்|1 slice|60|4|D|
+sugar|Sugar|சர்க்கரை|1 tsp|20|0|D|sakkarai
+schana|Channa sundal|கொண்டைக்கடலை சுண்டல்|1 cup|250|13|P|chana kondakadalai chickpea
+spayaru|Green gram sundal|பச்சைப்பயறு சுண்டல்|1 cup|210|14|P|moong payaru
+skara|Karamani sundal|காராமணி சுண்டல்|1 cup|200|13|P|lobia cowpea
+speanut|Boiled peanut sundal|வேர்க்கடலை சுண்டல்|½ cup|220|9.5|P|kadalai
+mochai|Mochai sundal|மொச்சை சுண்டல்|1 cup|200|12|P|field beans
+kollu|Kollu (horse gram) sundal or rasam|கொள்ளு|1 cup|220|14|P|horse gram
+sprouts|Sprouts, green gram|முளைகட்டிய பயறு|1 cup|35|3|P|mulai
+peanut|Peanuts, roasted|வேர்க்கடலை|small handful (25 g)|145|6.5|P|kadalai groundnut
+pottu|Pottukadalai (roasted gram)|பொட்டுக்கடலை|2 tbsp (20 g)|75|4.5|P|roasted chana
+almonds|Almonds|பாதாம்|10 nuts|70|2.5|P|badam
+cashew|Cashews|முந்திரி|10 nuts|90|2.5|P|mundiri
+walnut|Walnuts|வால்நட்|5 halves|65|1.5|P|
+seeds|Flax or chia seeds|ஆளி / சியா விதை|1 tbsp|55|2|P|flax chia
+pbutter|Peanut butter|பீனட் பட்டர்|1 tbsp|95|4|P|
+paneer|Paneer|பனீர்|100 g|290|18|P|panneer cottage cheese
+tofu|Tofu|டோஃபு|100 g|80|8|P|
+soya|Soya chunks (dry weight)|சோயா|30 g|105|16|P|meal maker
+soyacurry|Soya chunks curry|சோயா குழம்பு|1 cup|200|18|P|meal maker
+whey|Whey protein|வே புரோட்டீன்|1 scoop (30 g)|120|24|P|protein powder
+eggb|Egg, boiled|முட்டை|1|78|6.3|P|muttai
+omelette|Omelette|ஆம்லெட்|1 egg|95|6.5|P|muttai
+chickengrill|Chicken, grilled or tandoori|தந்தூரி சிக்கன்|100 g|165|25|P|tandoori kozhi
+chicken65|Chicken 65|சிக்கன் 65|100 g|290|20|P|kozhi
+fishfry|Fish fry|மீன் வறுவல்|1 piece (100 g)|200|20|P|meen varuval
+bread|Bread, white|பிரெட்|1 slice|70|2.3|B|
+brownbread|Bread, whole wheat|கோதுமை பிரெட்|1 slice|70|3|B|brown bread
+toast|Bread butter toast|பிரெட் டோஸ்ட்|2 slices|220|5|B|
+breadjam|Bread with jam|பிரெட் ஜாம்|2 slices|220|5|B|
+bun|Sweet bun|பன்|1|200|5|B|
+rusk|Rusk|ரஸ்க்|1|40|1|B|
+marie|Marie biscuit|மேரி பிஸ்கட்|1|22|0.4|B|biscuit
+glucose|Glucose biscuit (Parle-G, Tiger)|பிஸ்கட்|1|18|0.3|B|parle biscuit
+cream|Cream biscuit (Bourbon, Oreo)|கிரீம் பிஸ்கட்|1|50|0.5|B|bourbon oreo biscuit
+cookie|Cookie (Good Day)|குக்கீ|1|45|0.6|B|good day biscuit
+digestive|Digestive biscuit|டைஜஸ்டிவ் பிஸ்கட்|1|45|0.7|B|biscuit
+maggi|Instant noodles (Maggi)|மேகி|1 pack (70 g)|310|7|B|noodles
+cornflakes|Cornflakes with milk|கார்ன்ஃப்ளேக்ஸ்|1 bowl|230|8|B|
+cornflakesdry|Cornflakes, dry|கார்ன்ஃப்ளேக்ஸ்|30 g|110|2|B|
+muesli|Muesli with milk|மியூஸ்லி|1 bowl|280|10|B|
+mueslidry|Muesli, dry|மியூஸ்லி|40 g|150|4|B|
+oatswater|Oats cooked in water|ஓட்ஸ்|1 bowl (40 g oats)|150|5|B|
+sandwich|Veg sandwich|சாண்ட்விச்|1|250|7|B|
+burger|Veg burger|பர்கர்|1|350|9|B|
+pizza|Veg pizza|பீட்சா|1 slice|230|9|B|
+fries|French fries|பிரெஞ்சு ஃப்ரைஸ்|1 medium|330|4|B|finger chips
+pasta|Pasta|பாஸ்தா|1 plate|450|12|B|
+proteinbar|Protein bar|புரோட்டீன் பார்|1|200|20|B|
+naan|Naan|நான்|1|260|8|X|
+butternaan|Butter naan|பட்டர் நான்|1|300|8|X|
+kulcha|Kulcha|குல்ச்சா|1|250|7|X|
+chole|Chole bhature|சோலே பட்டூரா|1 plate (2)|600|15|X|bhatura
+pavbhaji|Pav bhaji|பாவ் பாஜி|1 plate (2 pav)|450|10|X|
+noodles|Veg noodles (hakka)|நூடுல்ஸ்|1 plate|420|9|X|hakka chowmein
+gobi|Gobi manchurian|கோபி மஞ்சூரியன்|1 plate|350|6|X|gobi 65 cauliflower
+sweetp|Sweet potato, boiled|சர்க்கரைவள்ளிக் கிழங்கு|100 g|90|1.6|K|sakkaravalli kizhangu
+karunai|Elephant yam (karunai), boiled|கருணைக்கிழங்கு|100 g|90|1.5|K|senai kizhangu
+karunaifry|Karunai or senai fry|சேனை வறுவல்|1 cup|220|2|K|senai
+tapioca|Tapioca (maravalli), boiled|மரவள்ளிக்கிழங்கு|100 g|150|1.2|K|kappa kizhangu
+potato|Potato, boiled|உருளைக்கிழங்கு|100 g|87|2|K|urulai
+vazhakkai|Raw banana fry|வாழைக்காய் வறுவல்|1 cup|200|2|K|plantain vazhakkai
+carrot|Carrot, raw|கேரட்|1 medium|25|0.6|K|
+cucumber|Cucumber|வெள்ளரிக்காய்|1|25|1|K|vellarikai
+salad|Vegetable salad|காய்கறி சாலட்|1 bowl|50|2|K|
+cornboiled|Corn on the cob, boiled|சோளம்|1|120|4|K|makka cholam bhutta
+peas|Green peas, boiled|பட்டாணி|½ cup|60|4|K|pattani
+guava|Guava|கொய்யா|1 medium|68|2.6|F|koyya
+banana|Banana|வாழைப்பழம்|1 medium|100|1.2|F|vazhaipazham
+poovan|Small banana (poovan)|பூவன் பழம்|1|70|0.9|F|vazhaipazham elaichi
+nendran|Nendran banana|நேந்திரம் பழம்|1|150|1.5|F|vazhaipazham
+sapota|Sapota|சப்போட்டா|1|85|0.5|F|chikoo
+custard|Custard apple|சீதாப்பழம்|1 medium|100|2|F|sitaphal
+papaya|Papaya|பப்பாளி|1 cup|60|0.7|F|pappali
+orange|Orange|ஆரஞ்சு|1|60|1.2|F|
+apple|Apple|ஆப்பிள்|1|95|0.5|F|
+pomeg|Pomegranate|மாதுளை|½ cup|72|1.5|F|maadhulai
+wmelon|Watermelon|தர்பூசணி|1 cup|46|0.9|F|tharbusani
+muskmelon|Muskmelon|கிர்ணி பழம்|1 cup|55|1.3|F|kirni
+mango|Mango|மாம்பழம்|1 cup|100|1.4|F|mambazham
+grapes|Grapes|திராட்சை|1 cup|100|1|F|thratchai
+jackfruit|Jackfruit|பலாப்பழம்|5 pieces|95|1.7|F|palapazham
+pineapple|Pineapple|அன்னாசி|1 cup|80|0.9|F|annasi
+pear|Pear|பேரிக்காய்|1|100|0.6|F|
+jamun|Jamun|நாவல் பழம்|10|60|0.7|F|naaval
+amla|Amla|நெல்லிக்காய்|1|20|0.4|F|nellikai gooseberry
+dates|Dates|பேரீச்சம்பழம்|2|45|0.4|F|perichampazham
+raisins|Raisins|உலர் திராட்சை|1 tbsp|30|0.3|F|kismis
+fig|Dried fig|அத்திப்பழம்|2|60|0.8|F|anjeer athi`;
+const F=RAW.trim().split('\n').map(l=>{const a=l.split('|');return{id:a[0],n:a[1],t:a[2],s:a[3],k:+a[4],p:+a[5],c:a[6],a:a[7]||''}});
+const CATS=[['','All'],['C','My foods'],['T','Tiffin'],['R','Rice'],['G','Curries'],['S','Sides'],['N','Snacks'],['W','Sweets'],['D','Drinks & dairy'],['P','Protein & nuts'],['B','Bakery & packaged'],['X','North Indian'],['K','Kizhangu & veg'],['F','Fruits']];
+const LIKE=[['Steamed tiffin (idli type)','1 piece',60,2],['Dosai or chapathi type','1 piece',130,3],['Fried snack','1 piece',130,2.5],['Rice dish','1 cup',260,5],['Curry or gravy','1 cup',160,5],['Sweet','1 piece',160,2],['Drink with milk','1 glass',150,5],['Juice','1 glass',110,0.5],['Fruit','1',70,1],['Bakery or packaged','1 piece',150,3]];
+const MEALS=['Early morning','Breakfast','Mid-morning','Lunch','Evening','Dinner','Anytime'];
+const MEAL_HINT={'Early morning':'tea, coffee','Mid-morning':'11 to 12','Evening':'tea, snack','Anytime':'in between, odd times'};
+const mealOf=m=>m==='Snack'?'Evening':MEALS.includes(m)?m:'Anytime';
+const ADD={cchut:['Coconut chutney','2 tbsp',70,1],tchut:['Tomato chutney','2 tbsp',40,0.8],mchut:['Mint or coriander chutney','2 tbsp',30,0.8],pchut:['Peanut chutney','2 tbsp',90,3],sambar:['Sambar','½ cup',60,3],podi:['Idli podi','1 tbsp',40,2],oil:['Extra oil','1 tsp',45,0],ghee:['Ghee','1 tsp',45,0],butter:['Butter','1 tsp',36,0],onion:['Onion','1 small',20,0.6],curd:['Curd','½ cup',50,2.5],mor:['Buttermilk','1 glass',40,2.5],pickle:['Pickle','1 tsp',15,0],rasam:['Rasam','½ cup',25,0.8],kuzh:['Kuzhambu','½ cup',90,1.5],poriyal:['Poriyal','½ cup',50,1.5],dal:['Paruppu (dal)','½ cup',100,6],appr:['Appalam, roasted','1',35,2.5],appf:['Appalam, fried','1',80,2.5],kurma:['Kurma or salna','½ cup',100,2],masala:['Potato masala','½ cup',90,1.5],raita:['Raita','½ cup',60,3],cocmilk:['Coconut milk','¼ cup',110,1],coco:['Grated coconut','1 tbsp',35,0.3],sugar:['Sugar','1 tsp',20,0],jaggery:['Jaggery','1 tsp',20,0],honey:['Honey','1 tsp',21,0],banana:['Banana','1 small',70,0.9],ketchup:['Ketchup','1 tbsp',20,0.2],jam:['Jam','1 tbsp',50,0],chutney:['Chutney','2 tbsp',70,1]};
+const LEGACY={chutney:1};
+function addSet(f){if(!f)return['oil','ghee','sugar'];const id=f.id||'',n=(f.n||'').toLowerCase(),c=f.c;
+ if(/pazhaya/.test(n))return['onion','curd','mor','pickle'];
+ if(/dosai|dosa|uthappam|adai|pesarattu/.test(n))return['cchut','tchut','mchut','pchut','sambar','podi','oil','ghee','butter'];
+ if(c==='T'&&/idli|kozhukattai|paniyaram/.test(n))return['cchut','tchut','mchut','sambar','podi','ghee','oil'];
+ if(c==='T'&&/pongal|upma|kichadi|poha/.test(n))return['cchut','tchut','sambar','ghee'];
+ if(/poori|parotta|chapathi|phulka|paratha|naan|kulcha/.test(n))return['kurma','masala','dal','ghee','butter','curd','pickle'];
+ if(/idiyappam|puttu|appam/.test(n))return['cocmilk','kurma','sugar','coco','banana','ghee'];
+ if(/kali|koozh|kanji/.test(n))return['onion','mor','curd','pickle','sugar'];
+ if(c==='R'&&/white rice|red or brown|millet/.test(n))return['sambar','rasam','kuzh','dal','curd','poriyal','appr','appf','ghee','pickle'];
+ if(c==='R')return['raita','appr','appf','pickle','poriyal','curd','kurma'];
+ if(c==='D'&&/curd|yogurt/.test(n))return['sugar','onion'];
+ if(c==='D')return['sugar','jaggery','honey'];
+ if(c==='N')return['cchut','tchut','sambar','ketchup'];
+ if(c==='P'&&/sundal|sprout|kollu/.test(n))return['coco','onion','oil'];
+ if(c==='B')return['butter','jam','ketchup','honey'];
+ if(c==='G'||c==='X')return['oil','ghee','coco'];
+ if(c==='W')return['ghee','sugar'];
+ if(c==='F')return['honey','sugar'];
+ if(c==='K')return['oil','coco'];
+ return['oil','ghee','sugar']}
+const NOTES={kd:'Includes about ¼ tsp oil on the tawa (about 11 kcal). Chutney, sambar and podi are not included.',kdno:'Made with no oil at all. Chutney and sambar are not included.',kdonion:'Onion on top and about ½ tsp oil on the tawa. Chutney and sambar are not included.',kdghee:'About ½ tsp ghee on the tawa instead of oil. Chutney and sambar are not included.',kdp:'Includes 1 tbsp podi and 1 tsp gingelly oil.',pzh:'Soaked rice and its water only. Onion, curd and buttermilk are not included.',pz:'Soaked rice and its water only. Onion, curd and buttermilk are not included.',idli:'Steamed, nothing added. Chutney, sambar and podi are not included.',gheepodiidli:'Includes podi and a little ghee.',sambaridli:'Includes the sambar.',sambarvadai:'Includes the sambar.',rice:'Plain cooked rice, nothing added.'};
+function noteOf(f){if(!f)return'';if(f.custom)return'Your own food: the value is what you entered.';const pre=f.pers?'Worked out from '+f.pers+'. ':'';if(NOTES[f.id])return pre+NOTES[f.id];const n=(f.n||'').toLowerCase(),c=f.c;
+ if(/pazhaya/.test(n))return'As named.';
+ if(/dosai|dosa|uthappam|adai|pesarattu/.test(n))return'Includes the oil on the tawa (about ¼ tsp). Add extra oil or ghee only if more was used. Chutney and sambar are not included.';
+ if(c==='T'&&/idli|idiyappam|puttu|kozhukattai/.test(n))return'Steamed, nothing added. Sides are not included.';
+ if(/poori|vadai|bonda|bajji|samosa|pakoda|murukku|chips|fried|thattai|seedai|mixture/.test(n))return'Includes the oil it is fried in.';
+ if(/parotta|chapathi|paratha|naan|kulcha/.test(n))return'Includes the oil or ghee on the tawa. Kurma or side is not included.';
+ if(c==='R'&&/white rice|red or brown|millet/.test(n))return'Plain cooked grain, nothing added.';
+ if(c==='R')return'Includes the oil or ghee in the dish.';
+ if(c==='G')return'Home style, about 1 tsp oil per cup.';
+ if(/tea|coffee/.test(n))return'With milk; sugar as named.';
+ return''}
+const GW={gems:17,instcoffee:150,kd:60,kdno:60,kdonion:75,kdghee:62,kdp:70,roast:70,masaladosa:180,gheeroast:90,setdosa:150,ravadosa:80,onionravadosa:95,ragid:60,wheatd:60,kambud:60,eggdosa:110,uthappam:130,uthplain:110,uthtomato:125,uthpodi:120,adai:80,adaionion:95,pesa:80,appam:60,idli:40,ragii:40,wri:40,ravai:45,oatsi:40,milleti:40,miniidli:12,gheepodiidli:45,sambaridli:250,idiy:30,kozh:35,paniyaram:100,poori:30,poorimasala:160,parotta:90,kothu:300,chilliparotta:300,aloo:120,chapathi:40,phulka:30,kali:200,vadai:50,masalavadai:40,sambarvadai:150,thayirvadai:150,keeraivadai:40,bonda:50,mysorebonda:45,bajji:35,samosa:80,puffs:80,cutlet:60,vadapav:150,murukku:15,thattai:12,gulab:40,rasgulla:50,rasmalai:70,jalebi:30,jangiri:40,mysorepak:40,laddu:40,ravaladdu:35,besanladdu:35,adhirasam:40,sweetkoz:40,poli:70,kajukatli:15,barfi:35,ellu:20,icecream:60,kulfi:70,cake:80,bread:30,brownbread:30,toast:70,breadjam:75,bun:60,rusk:10,marie:5,glucose:4,cream:12,cookie:10,digestive:12,sandwich:150,burger:180,pizza:100,naan:90,butternaan:95,kulcha:90,eggb:50,omelette:60,guava:100,banana:118,poovan:70,nendran:150,sapota:100,custard:100,orange:130,apple:180,pear:180,amla:30,cucumber:200,carrot:60,cornboiled:150,tender:250,cheese:20,dates:16,fig:20,jamun:30,mango:165,grapes:150,jackfruit:100,pineapple:165,muskmelon:160,wmelon:150,papaya:145,pomeg:87,chocsmall:13,chocbar:40,pzh:150,pz:300,pzhb:350,pzb:500,pzhc:225,pzc:375,almonds:12,cashew:15,walnut:10};
+function gramsOf(f){if(!f)return 0;if(num0(f.g)>0)return num0(f.g);if(GW[f.id])return GW[f.id];const s=String(f.s||'').toLowerCase();const m=s.match(/(\d+)\s*(g|ml)\b/);if(m)return +m[1];
+ const lead=parseFloat(s.replace(/^½/,'0.5'))||1;
+ if(/glass|can/.test(s))return 200*lead;if(/bowl/.test(s))return 200*lead;if(/plate/.test(s))return 300*lead;if(/scoop/.test(s))return 60;if(/tbsp/.test(s))return 15*lead;if(/tsp/.test(s))return 5*lead;if(/cup/.test(s))return 150*lead;if(/handful/.test(s))return 25;if(/nut|halves/.test(s))return 12;if(/piece|small|medium|^\d/.test(s))return 50*lead;return 50}
+const ACTS=[['walk','Walking, easy pace',3.0],['brisk','Walking, brisk',4.3],['bw','Bodyweight strength (squats, push-ups)',3.8],['weights','Weight training',5.0],['cyc','Cycling, easy',4.0],['cycm','Cycling, moderate',6.8],['yoga','Yoga',2.5],['surya','Surya namaskar',3.3],['jog','Jogging',7.0],['skip','Skipping rope',8.8],['stairs','Climbing stairs',4.0],['badm','Badminton',5.5],['swim','Swimming',5.8],['chores','Household work',3.3],['other','Other (enter MET)',0]];
+const DEF={weight:82,height:170,age:33,sex:'m',kmin:1700,kmax:1800,pmin:60,pmax:65,factor:1.2,batterMl:75,dosaiG:0};
+const DEFV=[{id:'v_karandi',n:'Sambar karandi (ladle)',ml:50},{id:'v_bottle',n:'Pazhaya soru bottle',ml:350},{id:'v_tea',n:'Tea tumbler',ml:200},{id:'v_milk',n:'Milk tumbler',ml:200}];
+const SHARES=[[1,'All mine'],[0.5,'½ (shared by 2)'],[0.333,'⅓ (by 3)'],[0.25,'¼ (by 4)']];
+const FILLS=[[0.25,'¼'],[0.5,'½'],[0.75,'¾'],[1,'Full'],[1.25,'Heaped']];
+const DOSA_PERSONAL=['kd','kdno','kdonion','kdghee','kdp'];
+const BATTER_D=1.1,BATTER_KPG=1.2,BATTER_PPG=0.031,DOSA_K=95,DOSA_P=2.5,DOSA_G=60;
+const KEY='ffl.v1',MKEY='ffl.meta';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>ymd(new Date());
+const fmt=n=>Math.round(n).toLocaleString('en-IN');
+const r1=n=>Math.round(n*10)/10;
+const num=(v,d)=>{const x=parseFloat(v);return isFinite(x)?x:d};
+const num0=v=>{const x=Number(v);return isFinite(x)?x:0};
+const txt=(v,n)=>String(v??'').slice(0,n);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const nice=s=>{const d=parse(s);return WD[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]};
+const guessMeal=()=>{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h<4?'Anytime':h<8?'Early morning':h<11?'Breakfast':h<12.75?'Mid-morning':h<15.5?'Lunch':h<19?'Evening':h<22.5?'Dinner':'Anytime'};
+const hhmm=at=>at>1e12?new Date(at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}):'';
+const qtxt=q=>q===0.5?'½':q%1===0.5?Math.floor(q)+'½':String(r1(q));
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\u0B80-\u0BFF]+/g,'').replace(/oo/g,'u').replace(/ee/g,'i').replace(/aa/g,'a').replace(/th/g,'t').replace(/dh/g,'d').replace(/zh/g,'l').replace(/bh/g,'b').replace(/sh/g,'s').replace(/ph/g,'p').replace(/kh/g,'k').replace(/w/g,'v').replace(/y/g,'i').replace(/(.)\1+/g,'$1');
+
+const S={days:{},set:{...DEF},custom:[],over:{},vessels:DEFV.map(v=>({...v})),qd:null,pv:"",pf:1,pn:1,pml:100,cur:today(),meal:guessMeal(),tab:'today',cat:'',range:7,hv:'days',pick:null,pq:1,pad:{},pu:'n',pgv:100,more:false,edit:null,fe:null};
+
+function day(d){return S.days[d]||(S.days[d]={date:d,food:[],act:[],steps:0,weight:null})}
+function weightOn(d){let best=null;for(const k in S.days){const w=S.days[k].weight;if(w&&k<=d&&(!best||k>best))best=k}return best?S.days[best].weight:S.set.weight}
+const stepK=(st,w)=>st/1000*2.5*w/6;
+const actK=(a,w)=>Math.max(0,a.met-1)*w*a.min/60;
+const adK=ad=>{let k=0,p=0;for(const x in ADD){const n=num0(ad&&ad[x]);k+=n*ADD[x][2];p+=n*ADD[x][3]}return{k,p}};
+const shr=f=>{const s=num0(f.sh);return s>0&&s<1?s:1};
+const entK=f=>(f.k*f.q+adK(f.ad).k)*shr(f), entP=f=>(f.p*f.q+adK(f.ad).p)*shr(f);
+const shTxt=s=>s>=1?'':s===0.5?'½':Math.abs(s-0.333)<0.01?'⅓':s===0.25?'¼':String(s);
+function totals(d){const x=S.days[d],w=weightOn(d);let k=0,p=0,b=0,n=0;if(x){for(const f of x.food){k+=entK(f);p+=entP(f)}n=x.food.length;b=stepK(x.steps||0,w);for(const a of x.act)b+=actK(a,w)}return{k,p,b,w,n,steps:x?.steps||0,weight:x?.weight||null}}
+function maint(d){const s=S.set,w=weightOn(d);return(10*w+6.25*s.height-5*s.age+(s.sex==='f'?-161:5))*s.factor}
+function dosaBase(){const s=S.set;if(num0(s.dosaiG)>0)return{k:num0(s.dosaiG)*DOSA_K/DOSA_G,p:num0(s.dosaiG)*DOSA_P/DOSA_G,g:num0(s.dosaiG),src:'your '+num0(s.dosaiG)+' g dosai'};if(num0(s.batterMl)>0){const g=num0(s.batterMl)*BATTER_D;return{k:g*BATTER_KPG,p:g*BATTER_PPG,g:Math.round(g*0.75),src:'your '+num0(s.batterMl)+' ml of batter per dosai'}}return null}
+function personal(f){if(!f||f.edited||!DOSA_PERSONAL.includes(f.id))return f;const b=dosaBase();if(!b)return f;return{...f,k:Math.round(b.k+(f.k-DOSA_K)),p:r1(b.p+(f.p-DOSA_P)),g:b.g,pers:b.src}}
+function food(id){const c=S.custom.find(x=>x.id===id);if(c)return{...c,c:'C',custom:true};const f=F.find(x=>x.id===id);if(!f)return null;const o=S.over[id];return personal(o?{...f,...o,edited:true}:f)}
+const allFoods=()=>S.custom.map(c=>({...c,c:'C',custom:true})).concat(F.map(f=>personal(S.over[f.id]?{...f,...S.over[f.id],edited:true}:f)));
+const isPaz=f=>!!f&&!f.custom&&/pazhaya/i.test(f.n||'');
+function densityOf(f){const n=(f.n||'').toLowerCase(),c=f.c;if(/poriyal|thoran|usili|fry|roast|avial/.test(n)&&(c==='G'||c==='K'))return 0.6;if(/masiyal|kootu/.test(n))return 0.9;if(c==='R')return 0.8;if(c==='G'||c==='D')return 1.0;if(/sundal|sprout|peas/.test(n))return 0.7;if(c==='T'&&/upma|pongal|kichadi|poha|kali|puttu|koozh|kanji|porridge/.test(n))return 0.85;if(c==='W'&&/payasam|halwa|kesari|pongal/.test(n))return 1.0;if(c==='K')return 0.7;return 0.6}
+function mlPer(f){if(isPaz(f))return(/½/.test(f.s)?0.5:1)*150/0.8;return(gramsOf(f)||50)/densityOf(f)}
+const keyOf=f=>norm(f.n+' '+(f.a||''))+'|'+(f.t||'');
+
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
+
+/* ---------- storage ---------- */
+function cleanDays(){const o={};for(const k in S.days){const x=S.days[k];if(x.food.length||x.act.length||x.steps||x.weight)o[k]=x}return o}
+function dump(){return{app:'food-tracker',v:2,days:cleanDays(),set:S.set,custom:S.custom,over:S.over,vessels:S.vessels,at:Date.now()}}
+function cleanVes(v){return{id:txt(v.id,40),n:txt(v.n,40),ml:num0(v.ml),at:num0(v.at)}}
+function persist(){render();try{localStorage.setItem(KEY,JSON.stringify(dump()))}catch(e){warnStore()}}
+function meta(){try{return JSON.parse(localStorage.getItem(MKEY)||'{}')}catch(e){return{}}}
+function setMeta(m){try{localStorage.setItem(MKEY,JSON.stringify({...meta(),...m}))}catch(e){}}
+function warnStore(){const bn=$('banner');bn.hidden=false;bn.textContent='This browser is not letting the page save. On the phone, open Chrome and type file:///sdcard/Download/food-tracker.html in the address bar, then bookmark it.'}
+function cleanAd(a){const o={};if(a)for(const x in ADD){const n=num0(a[x]);if(n>0)o[x]=Math.min(n,50)}return o}
+function cleanFood(f){const o={id:txt(f.id,40),fid:txt(f.fid,40),n:txt(f.n,80),s:txt(f.s,40),k:num0(f.k),p:num0(f.p),q:num0(f.q)||1,m:mealOf(f.m),at:num0(f.at)};const ad=cleanAd(f.ad);if(Object.keys(ad).length)o.ad=ad;if(num0(f.gm)>0){o.gm=num0(f.gm);o.gw=num0(f.gw)}if(num0(f.ml)>0){o.ml=num0(f.ml);o.mt=txt(f.mt,80)}const sh=num0(f.sh);if(sh>0&&sh<1)o.sh=sh;return o}
+function cleanAct(a){return{id:txt(a.id,40),type:txt(a.type,20),n:txt(a.n,60),met:num0(a.met),min:num0(a.min),at:num0(a.at)}}
+function cleanCustom(c){const o={id:txt(c.id,40),n:txt(c.n,60),s:txt(c.s,30),k:num0(c.k),p:num0(c.p)};if(num0(c.g)>0)o.g=num0(c.g);return o}
+function cleanOver(o){const r={};if(o&&typeof o==='object')for(const id in o){const v=o[id];if(v&&typeof v==='object'){r[txt(id,40)]={s:txt(v.s,30),k:num0(v.k),p:num0(v.p),at:num0(v.at)};if(num0(v.g)>0)r[txt(id,40)].g=num0(v.g)}}return r}
+function load(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(raw){const o=JSON.parse(raw);for(const k in (o.days||{})){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const x=o.days[k]||{};S.days[k]={date:k,food:(x.food||[]).map(cleanFood),act:(x.act||[]).map(cleanAct),steps:num0(x.steps),weight:x.weight?num0(x.weight):null}}
+      S.set={...DEF,...(o.set||{})};S.custom=Array.isArray(o.custom)?o.custom.map(cleanCustom):[];S.over=cleanOver(o.over);if(Array.isArray(o.vessels))S.vessels=o.vessels.map(cleanVes).filter(v=>v.id&&v.ml>0)}
+    localStorage.setItem(KEY+'.t','1');localStorage.removeItem(KEY+'.t');
+  }catch(e){warnStore()}
+  try{navigator.storage?.persist?.()}catch(e){}
+}
+function merge(o){
+  let nf=0,na=0,nd=0;const days=o&&o.days;if(!days||typeof days!=='object')throw new Error('bad');
+  for(const k in days){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const src=days[k]||{},x=day(k);let ch=false;
+    const fi=new Set(x.food.map(f=>f.id));for(const f of (src.food||[]))if(f&&f.id&&!fi.has(f.id)){x.food.push(cleanFood(f));fi.add(f.id);nf++;ch=true}
+    const ai=new Set(x.act.map(a=>a.id));for(const a of (src.act||[]))if(a&&a.id&&!ai.has(a.id)){x.act.push(cleanAct(a));ai.add(a.id);na++;ch=true}
+    const st=num0(src.steps);if(st>(x.steps||0)){x.steps=st;ch=true}
+    if(!x.weight&&src.weight){x.weight=num0(src.weight);ch=true}
+    if(ch)nd++}
+  const ci=new Set(S.custom.map(c=>c.id));for(const c of (o.custom||[]))if(c&&c.id&&!ci.has(c.id))S.custom.push(cleanCustom(c));
+  if(Array.isArray(o.vessels)){const vi=new Set(S.vessels.map(v=>v.id));for(const v of o.vessels.map(cleanVes))if(v.id&&v.ml>0&&!vi.has(v.id))S.vessels.push(v)}
+  const ov=cleanOver(o.over);for(const id in ov)if(!S.over[id]||ov[id].at>(S.over[id].at||0))S.over[id]=ov[id];
+  if(o.set&&num0(o.set.at)>num0(S.set.at))S.set={...DEF,...o.set};
+  return{nf,na,nd};
+}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+const csvq=v=>{const s=String(v??'');return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+function dailyCsv(n){const rows=[];for(let i=n-1;i>=0;i--){const d2=addDays(today(),-i),t=totals(d2);rows.push([d2,Math.round(t.k),r1(t.p),Math.round(t.b),t.n?Math.round(t.k-t.b):'',t.n?Math.round(maint(d2)+t.b-t.k):'',t.steps,t.weight??''].join(','))}return'date,kcal_eaten,protein_g,kcal_burned,net_kcal,deficit_kcal,steps,weight_kg\n'+rows.join('\n')}
+const extrasTxt=ad=>Object.keys(ad||{}).filter(k=>ADD[k]).map(k=>ADD[k][0].toLowerCase()+' x'+r1(ad[k])).join('; ');
+const qtyTxt=f=>(f.mt?f.mt:f.gm?f.gm+' g':qtxt(f.q)+' × '+f.s)+(shr(f)<1?', your share '+shTxt(shr(f)):'');
+function foodCsv(n){const rows=[];for(let i=n-1;i>=0;i--){const d2=addDays(today(),-i),x=S.days[d2];if(!x)continue;for(const f of x.food){rows.push([d2,f.m,csvq(f.n),csvq(f.s),r1(f.q),f.gm||'',f.ml||'',r1(shr(f)),r1(f.k),r1(f.p),csvq(extrasTxt(f.ad)),Math.round(adK(f.ad).k),Math.round(entK(f)),r1(entP(f))].join(','))}}return'date,meal,food,serving,servings,grams,ml,share,kcal_per_serving,protein_per_serving,extras,extras_kcal,kcal_total,protein_total\n'+rows.join('\n')}
+function bkNote(){const m=meta();if(!m.backup){$('bkNote').textContent='No backup sent from this device yet.';return}const dd=Math.floor((Date.now()-m.backup)/864e5);$('bkNote').textContent='Last backup from this device: '+(dd<1?'today':dd===1?'yesterday':dd+' days ago')+'.'}
+async function shareBackup(){
+  const name='food-tracker-backup-'+today()+'.json',json=JSON.stringify(dump());
+  try{const file=new File([json],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Food tracker backup'});setMeta({backup:Date.now()});bkNote();return}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  download(name,json,'application/json');setMeta({backup:Date.now()});bkNote();toast('Backup downloaded to this device');
+}
+
+/* ---------- render ---------- */
+function render(){
+  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-pressed',b.dataset.tab===S.tab);
+  $('bandToday').hidden=S.tab!=='today';$('vToday').hidden=S.tab!=='today';$('vHistory').hidden=S.tab!=='history';$('vSettings').hidden=S.tab!=='settings';
+  if(S.tab==='today')renderToday();else if(S.tab==='history')renderHistory();else renderSettings();
+  if($('sheet').open)renderSheet();
+}
+function renderToday(){
+  const d=S.cur,t=totals(d),s=S.set,isT=d===today();
+  $('dlabel').textContent=(isT?'Today, ':d===addDays(today(),-1)?'Yesterday, ':'')+nice(d);
+  $('next').disabled=isT;
+  $('sk').textContent=fmt(t.k);$('skt').textContent='of '+fmt(s.kmax)+' kcal';const kb=$('skb');kb.style.width=Math.min(100,t.k/s.kmax*100)+'%';kb.className=t.k>s.kmax?'over':'';
+  $('sp').textContent=r1(t.p)+' g';$('spt').textContent=t.p>=s.pmin?'target reached':'of '+s.pmin+' g';$('spb').style.width=Math.min(100,t.p/s.pmin*100)+'%';
+  $('sb').textContent=fmt(t.b);$('sbt').textContent=t.steps?fmt(t.steps)+' steps':'kcal activity';
+  if(isT){const end=Math.max(t.k,s.kmax),def=maint(d)+t.b-end;$('sdl').textContent='Day-end deficit';$('sd').textContent=fmt(def);$('sdt').textContent=t.k>s.kmax?'at what you ate so far':'if you stop at '+fmt(s.kmax)+' kcal'}
+  else{$('sdl').textContent='Deficit';if(t.n){const def=maint(d)+t.b-t.k;$('sd').textContent=fmt(def);$('sdt').textContent=def>=0?'≈ '+Math.round(def/7.7)+' g fat':'kcal over burn'}else{$('sd').textContent='–';$('sdt').textContent='nothing logged'}}
+  const left=s.kmax-t.k;let note=t.n?(left>=0?fmt(left)+' kcal left to your top target. Net after activity: '+fmt(t.k-t.b)+' kcal.':fmt(-left)+' kcal over your top target.'):'Nothing logged for this day yet.';
+  const m=meta(),logged=Object.keys(cleanDays()).length;if(logged>=3&&(!m.backup||Date.now()-m.backup>7*864e5))note+=' Backup due: Settings, Share backup.';
+  $('lnote').textContent=note;
+  const x=S.days[d]||{food:[],act:[]},yx=S.days[addDays(d,-1)];
+  const yd=addDays(d,-1);const card=m=>{const items=x.food.filter(f=>f.m===m);const mk=items.reduce((a,f)=>a+entK(f),0),mp=items.reduce((a,f)=>a+entP(f),0);
+    return '<div class="meal"><div class="mh"><b>'+m+'</b><span>'+fmt(mk)+' kcal · '+r1(mp)+' g</span><button class="sm pri" data-addm="'+m+'" aria-label="Add to '+m+'">+</button></div>'+
+    items.map(f=>{const ad=f.ad||{},extra=Object.keys(ad).filter(k=>ADD[k]).map(k=>ADD[k][0].toLowerCase()+' ×'+qtxt(ad[k])).join(', ');return '<button class="row" data-edit="'+esc(f.id)+'"><span class="nm">'+esc(f.n)+'<small>'+(hhmm(f.at)?'<span class="tm">'+hhmm(f.at)+'</span>':'')+esc(qtyTxt(f))+(extra?' · + '+esc(extra):'')+'</small></span><span class="kc">'+fmt(entK(f))+'<small>'+r1(entP(f))+' g</small></span></button>'}).join('')+'</div>'};
+  const filled=MEALS.filter(m=>x.food.some(f=>f.m===m)),empty=MEALS.filter(m=>!filled.includes(m));
+  $('meals').innerHTML=filled.map(card).join('')+(filled.length?'':'<p class="empty">Nothing logged for this day yet.</p>')+
+   '<div class="chips"><span class="muted" style="align-self:center">Add to:</span>'+empty.map(m=>'<button class="sm" data-addm="'+m+'">+ '+m+(MEAL_HINT[m]?' <span class="muted" style="font-weight:400">('+MEAL_HINT[m]+')</span>':'')+'</button>').join('')+'</div>'+
+   (yx&&empty.some(m=>yx.food.some(f=>f.m===m))?'<div class="chips"><span class="muted" style="align-self:center">Same as yesterday:</span>'+empty.filter(m=>yx.food.some(f=>f.m===m)).map(m=>'<button class="sm" data-copy="'+m+'">'+m+'</button>').join('')+'</div>':'')+
+   '<p class="muted" style="margin:0">Tap any food to change pieces or grams, kcal, protein, the time slot or the extras.</p>';
+  const w=weightOn(d);
+  if(document.activeElement!==$('steps'))$('steps').value=x.steps||'';
+  $('stepsNote').textContent=x.steps?fmt(x.steps)+' steps ≈ '+fmt(stepK(x.steps,w))+' kcal burned.':'Type the step count from your phone\'s health app.';
+  $('acts').innerHTML=(x.act||[]).map(a=>'<div class="row"><span class="nm">'+esc(a.n)+'<small>'+a.min+' min · MET '+a.met+'</small></span><span class="kc">'+fmt(actK(a,w))+'<small>kcal</small></span><button class="ic" data-adel="'+esc(a.id)+'" aria-label="Remove">×</button></div>').join('');
+  if(document.activeElement!==$('wIn'))$('wIn').value=x.weight||'';
+  const ws=Object.keys(S.days).filter(k=>S.days[k].weight).sort();
+  $('wNote').textContent=ws.length?'Last: '+S.days[ws[ws.length-1]].weight+' kg on '+nice(ws[ws.length-1])+(ws.length>1?' · change since '+nice(ws[0])+': '+(r1(S.days[ws[ws.length-1]].weight-S.days[ws[0]].weight)>0?'+':'')+r1(S.days[ws[ws.length-1]].weight-S.days[ws[0]].weight)+' kg':''):'Weigh once a week, same time of day.';
+}
+function rowsFor(n){const end=today(),rows=[];for(let i=n-1;i>=0;i--){const d=addDays(end,-i);rows.push({d,...totals(d)})}return rows}
+function renderHistory(){
+  const s=S.set,rows=rowsFor(S.range),logged=rows.filter(r=>r.n);const avg=f=>logged.length?logged.reduce((a,r)=>a+r[f],0)/logged.length:0;
+  const onT=logged.filter(r=>r.k<=s.kmax).length,pOk=logged.filter(r=>r.p>=s.pmin).length,defs=logged.reduce((a,r)=>a+maint(r.d)+r.b-r.k,0);
+  $('kpis').innerHTML=[['Avg eaten',fmt(avg('k'))+' kcal'],['Avg protein',r1(avg('p'))+' g'],['Avg burned',fmt(avg('b'))+' kcal'],['Within calories',onT+' of '+logged.length+' days'],['Protein reached',pOk+' of '+logged.length+' days'],['Total deficit',logged.length?fmt(defs)+' ≈ '+r1(defs/7700)+' kg':'–']].map(k=>'<div class="kpi"><span>'+k[0]+'</span><b>'+k[1]+'</b></div>').join('');
+  for(const b of document.querySelectorAll('#hvSeg button'))b.setAttribute('aria-pressed',b.dataset.hv===S.hv);
+  $('hDays').hidden=S.hv!=='days';$('hEntries').hidden=S.hv!=='entries';
+  const mx=Math.max(s.kmax*1.3,...rows.map(r=>r.k)),rev=rows.slice().reverse();
+  $('histPhone').innerHTML=rev.map(r=>'<div class="hrow"><div>'+nice(r.d)+'</div><div class="hbar"><div class="'+(r.k>s.kmax?'over':'')+'" style="width:'+(r.k/mx*100)+'%"></div><i style="left:'+(s.kmax/mx*100)+'%"></i></div><div class="v">'+(r.n?fmt(r.k):'–')+'<small>'+(r.n?r1(r.p)+' g':'')+(r.b?' · −'+fmt(r.b):'')+'</small></div></div>').join('');
+  $('histPc').innerHTML='<table><thead><tr><th>Date</th><th class="n">Eaten</th><th class="n">Protein</th><th class="n">Burned</th><th class="n">Net</th><th class="n">Deficit</th><th class="n">Steps</th><th class="n">Weight</th><th>Calories</th></tr></thead><tbody>'+rev.map(r=>'<tr><td>'+nice(r.d)+'</td><td class="n">'+(r.n?fmt(r.k):'–')+'</td><td class="n">'+(r.n?r1(r.p):'–')+'</td><td class="n">'+(r.b?fmt(r.b):'–')+'</td><td class="n">'+(r.n?fmt(r.k-r.b):'–')+'</td><td class="n">'+(r.n?fmt(maint(r.d)+r.b-r.k):'–')+'</td><td class="n">'+(r.steps?fmt(r.steps):'–')+'</td><td class="n">'+(r.weight??'–')+'</td><td>'+(!r.n?'':r.k>s.kmax?'Over':r.k<s.kmin?'Under':'On target')+'</td></tr>').join('')+'</tbody></table>';
+  if(S.hv==='entries'){const out=[];for(const r of rev){const x=S.days[r.d];if(x)for(const m of MEALS)for(const f of x.food.filter(f=>f.m===m))out.push('<tr><td>'+nice(r.d)+'</td><td>'+m+'</td><td style="white-space:normal">'+esc(f.n)+'</td><td class="n">'+qtxt(f.q)+'</td><td class="n">'+fmt(entK(f))+'</td><td class="n">'+r1(entP(f))+'</td></tr>')}
+    $('entTable').innerHTML=out.length?'<table><thead><tr><th>Date</th><th>Meal</th><th>Food</th><th class="n">Qty</th><th class="n">kcal</th><th class="n">Protein</th></tr></thead><tbody>'+out.join('')+'</tbody></table>':'<p class="empty" style="padding:8px">No food logged in these days.</p>'}
+  drawW();
+}
+function drawW(){
+  const svg=$('wchart'),W=svg.clientWidth||600,H=170,pts=Object.keys(S.days).filter(k=>S.days[k].weight).sort().map(k=>[parse(k).getTime(),S.days[k].weight,k]);
+  if(pts.length<2){svg.innerHTML='<text x="6" y="30" fill="currentColor" font-size="13">Log weight on two or more days to see a line.</text>';$('wsum').textContent=pts.length?'One entry so far: '+pts[0][1]+' kg.':'';return}
+  const x0=pts[0][0],x1=pts[pts.length-1][0],ws=pts.map(p=>p[1]),lo=Math.floor(Math.min(...ws)-1),hi=Math.ceil(Math.max(...ws)+1),L=36,R=8,T=10,B=22;
+  const X=t=>L+(t-x0)/(x1-x0||1)*(W-L-R),Y=w=>T+(hi-w)/(hi-lo)*(H-T-B);
+  let g='';for(let v=lo;v<=hi;v+=Math.max(1,Math.round((hi-lo)/4))){g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="currentColor" stroke-opacity=".15"/><text x="2" y="'+(Y(v)+4)+'" font-size="11" fill="currentColor" fill-opacity=".7">'+v+'</text>'}
+  g+='<polyline fill="none" stroke="#f2b705" stroke-width="3" points="'+pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')+'"/>'+pts.map(p=>'<circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="3.5" fill="#1d6a3b"/>').join('');
+  g+='<text x="'+L+'" y="'+(H-5)+'" font-size="11" fill="currentColor" fill-opacity=".7">'+nice(pts[0][2])+'</text><text x="'+(W-R)+'" y="'+(H-5)+'" font-size="11" text-anchor="end" fill="currentColor" fill-opacity=".7">'+nice(pts[pts.length-1][2])+'</text>';
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.innerHTML=g;
+  const ch=r1(ws[ws.length-1]-ws[0]);$('wsum').textContent='From '+ws[0]+' kg to '+ws[ws.length-1]+' kg ('+(ch>0?'+':'')+ch+' kg).';
+}
+function renderSettings(){
+  for(const k of ['weight','height','age','sex','kmin','kmax','pmin','pmax','factor']){const el=$('s-'+k);if(document.activeElement!==el)el.value=String(S.set[k])}
+  $('perK').textContent=fmt(stepK(1000,S.set.weight));$('nFoods').textContent=F.length;
+  const mine=S.custom.map(c=>({...c,tag:'my food'})).concat(Object.keys(S.over).map(id=>{const f=food(id);return f?{...f,tag:'edited'}:null}).filter(Boolean));
+  $('customList').innerHTML=mine.length?mine.map(c=>'<button class="row" data-fe="'+esc(c.id)+'"><span class="nm">'+esc(c.n)+'<small>'+esc(c.s)+' · '+c.tag+'</small></span><span class="kc">'+fmt(c.k)+'<small>'+r1(c.p)+' g</small></span></button>').join(''):'<p class="empty">None yet. Foods you add while logging show up here.</p>';
+  $('vesList').innerHTML=S.vessels.length?S.vessels.map(v=>'<div class="row"><button class="nm" data-vedit="'+esc(v.id)+'" style="background:transparent;text-align:start;padding:0;min-height:34px;font-weight:600">'+esc(v.n)+'</button><span class="kc">'+fmt(v.ml)+' ml</span><button class="ic" data-vdel="'+esc(v.id)+'" aria-label="Remove '+esc(v.n)+'">×</button></div>').join(''):'<p class="empty">No vessels yet.</p>';
+  if(document.activeElement!==$('s-batter'))$('s-batter').value=S.set.batterMl||'';if(document.activeElement!==$('s-dosaig'))$('s-dosaig').value=S.set.dosaiG||'';
+  const db=dosaBase(),kd=food('kd');$('dosaNote').textContent=db?'Plain kal dosai now counts as '+kd.k+' kcal ('+Math.round(db.k)+' from '+db.src.replace('your ','your ')+' + about 11 kcal tawa oil).'+(num0(S.set.dosaiG)>0?' Clear the weight box to go back to batter.':' Tip: 1.5 ladles of 50 ml = 75 ml.'):'Using the standard 60 g dosai.';
+  const po=S.set.pouch||{};for(const [i,k] of [['o-ml','ml'],['o-open','open'],['o-done','done'],['o-left','left'],['o-people','people'],['o-share','share']])if(document.activeElement!==$(i))$(i).value=po[k]||'';
+  $('oilNote').textContent=oilText(po);
+  bkNote();
+}
+function oilText(po){if(!po||!po.open)return'Fill in the dates of one pouch to see your daily share.';const end=po.done||today(),days=Math.round((parse(end)-parse(po.open))/864e5)+1;if(days<1)return'The finished date is before the opened date.';const used=po.done?num0(po.ml):num0(po.ml)-num0(po.left);if(!po.done&&!(num0(po.left)>0))return'Still in use: add a guess of the ml left, or the finished date when it runs out.';if(used<=0)return'Check the pouch size and ml left.';const house=used/days,share=num0(po.share)>0?num0(po.share)/100:1/Math.max(1,num0(po.people)),mine=house*share,tsp=mine/5,kc=mine*0.92*9;
+ return 'Your house used about '+fmt(house)+' ml a day over '+days+' days. Your share is about '+fmt(mine)+' ml (≈ '+r1(tsp)+' tsp, '+fmt(kc)+' kcal) a day. The built-in foods already count oil in curries (about 1 tsp a cup), dosai (¼ tsp each) and fried snacks. If your share is a lot more than that, add Extra oil on the dishes where it goes.'}
+function usual(){const c={};for(let i=0;i<21;i++){const x=S.days[addDays(today(),-i)];if(x)for(const f of x.food)c[f.fid]=(c[f.fid]||0)+1}return Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,15)}
+function search(q){const toks=q.split(/\s+/).map(norm).filter(Boolean);if(!toks.length)return[];const all=allFoods(),use={};for(let i=0;i<30;i++){const x=S.days[addDays(today(),-i)];if(x)for(const f of x.food)use[f.fid]=(use[f.fid]||0)+1}const res=[];for(const f of all){const k=keyOf(f);if(!toks.every(t=>k.includes(t)))continue;const nn=norm(f.n),words=f.n.split(/[^A-Za-z\u0B80-\u0BFF]+/).map(norm),t0=toks[0];const tier=nn.startsWith(t0)?0:words.some(w=>w.startsWith(t0))?1:2;const combo=/ with |\+/.test(f.n)?1:0;res.push([f,tier*1e6+combo*1e5-Math.min(99,use[f.id]||0)*1e3+f.n.length-(/plain/i.test(f.n)?100:0)])}return res.sort((a,b)=>a[1]-b[1]).map(r=>r[0])}
+function adsHtml(ad,attr,keys){return keys.map(x=>'<div class="ad'+(num0(ad[x])?' on':'')+'"><span>'+ADD[x][0]+' <small class="muted">'+ADD[x][1]+' · '+ADD[x][2]+' kcal</small></span><button class="ic" '+attr+'="'+x+':-0.5" aria-label="Less '+ADD[x][0]+'">−</button><b>'+qtxt(num0(ad[x]))+'</b><button class="ic" '+attr+'="'+x+':0.5" aria-label="More '+ADD[x][0]+'">+</button></div>').join('')}
+function addKeys(f,ad,more){const base=addSet(f);const used=Object.keys(ad||{}).filter(k=>ADD[k]&&!base.includes(k));const rest=more?Object.keys(ADD).filter(k=>!LEGACY[k]&&!base.includes(k)&&!used.includes(k)):[];return base.concat(used,rest)}
+function pickTotals(f){const q=S.pu==='g'?num(S.pgv,0)/(gramsOf(f)||1):S.pu==='v'?num(S.pml,0)/mlPer(f):S.pq,a=adK(S.pad),s=S.psh||1;return{q,k:(f.k*q+a.k)*s,p:(f.p*q+a.p)*s}}
+function vesText(f){const ml=Math.round(num(S.pml,0)),v=S.vessels.find(x=>x.id===S.pv);const tail=isPaz(f)?' rice':'';if(v&&Math.round(v.ml*S.pf*S.pn)===ml){const fl=FILLS.find(x=>x[0]===S.pf);return v.n+', '+(fl?fl[1].toLowerCase():S.pf)+(S.pn>1?' × '+S.pn:'')+' ('+ml+' ml'+tail+')'}return ml+' ml'+tail}
+function pickPreview(f){const el=$('pkv');if(!el)return;const t=pickTotals(f);el.textContent=fmt(t.k)+' kcal, '+r1(t.p)+' g protein'}
+function pickHtml(f){const g=gramsOf(f),note=noteOf(f),isG=S.pu==='g',isV=S.pu==='v';
+ return '<div class="pick">'+(note?'<div class="basenote">'+esc(f.s)+(g?' ≈ '+g+' g':'')+' = '+fmt(f.k)+' kcal. '+esc(note)+'</div>':'<div class="basenote">'+esc(f.s)+(g?' ≈ '+g+' g':'')+' = '+fmt(f.k)+' kcal.</div>')+
+ '<div class="qty"><span class="seg"><button class="sm" data-pu="n" aria-pressed="'+(!isG&&!isV)+'">Pieces / servings</button><button class="sm" data-pu="g" aria-pressed="'+isG+'">Grams</button><button class="sm" data-pu="v" aria-pressed="'+isV+'">My vessel / ml</button></span></div>'+
+ (isV?vesHtml(f):isG?'<div class="qty"><input id="pg" type="number" inputmode="decimal" min="1" step="5" value="'+esc(S.pgv)+'" aria-label="Grams eaten"><span class="muted">grams</span>'+[50,100,150,200].map(v=>'<button class="sm" data-pgs="'+v+'">'+v+'</button>').join('')+'</div>'
+     :'<div class="qty"><button class="ic" data-pq="-0.5" aria-label="Less">−</button><b>'+qtxt(S.pq)+'</b><button class="ic" data-pq="0.5" aria-label="More">+</button>'+[1,2,3,4].map(v=>'<button class="sm" data-pqs="'+v+'">'+v+'</button>').join('')+'<span class="muted">× '+esc(f.s)+'</span></div>')+
+ '<div class="qty"><span class="muted">Shared?</span><span class="seg">'+SHARES.map(x=>'<button class="sm" data-psh="'+x[0]+'" aria-pressed="'+((S.psh||1)===x[0])+'">'+x[1]+'</button>').join('')+'</span></div>'+
+ '<div class="lbl" style="margin:0">Extras you added (not in the base value)</div><div class="adds">'+adsHtml(S.pad,'data-pad',addKeys(f,S.pad,S.more))+'</div>'+(S.more?'':'<button class="sm" data-more="1">More extras</button>')+
+ '<div class="qty"><span style="flex:1">= <b style="font-size:15px" id="pkv"></b></span><button class="sm" data-fe="'+esc(f.id)+'">Edit values</button><button class="pri" data-add="'+esc(f.id)+'">Add to '+S.meal.toLowerCase()+'</button></div></div>'}
+function vesHtml(f){return '<div class="qty">'+(S.vessels.length?S.vessels.map(v=>'<button class="sm" data-pvv="'+esc(v.id)+'" aria-pressed="'+(S.pv===v.id)+'">'+esc(v.n)+' · '+fmt(v.ml)+' ml</button>').join(''):'<span class="muted">Add your ladles and bowls in Settings, My vessels.</span>')+((f.c==='R'||isPaz(f)||/rice|sadam|soru/i.test(f.n))&&!S.vessels.some(v=>/bowl|kinnam|கிண்ண/i.test(v.n))?'<button class="sm" data-addbowl="1">+ Add my rice bowl</button>':'')+'</div>'+
+ (S.pv?'<div class="qty">'+FILLS.map(x=>'<button class="sm" data-pf="'+x[0]+'" aria-pressed="'+(S.pf===x[0])+'">'+x[1]+'</button>').join('')+'<span class="muted" style="margin-left:6px">times</span><button class="ic" data-pn="-1" aria-label="Fewer">−</button><b>'+S.pn+'</b><button class="ic" data-pn="1" aria-label="More">+</button></div>':'')+
+ '<div class="qty"><input id="pml" type="number" inputmode="decimal" min="1" step="10" value="'+esc(S.pml)+'" aria-label="ml eaten"><span class="muted">ml'+(isPaz(f)?' of rice only, not the water':'')+'</span></div>'}
+function renderSheet(){
+  $('mealSeg').innerHTML=MEALS.map(m=>'<button data-meal="'+m+'" aria-pressed="'+(m===S.meal)+'">'+m+'</button>').join('');
+  $('catSeg').innerHTML=CATS.map(c=>'<button data-cat="'+c[0]+'" aria-pressed="'+(c[0]===S.cat)+'">'+c[1]+'</button>').join('');
+  const q=$('q').value.trim();let list,head='';
+  if(q){list=search(q)}
+  else if(S.cat){list=allFoods().filter(f=>f.c===S.cat)}
+  else{const u=usual().map(food).filter(Boolean);list=u.length?u:allFoods();head=u.length?'<p class="lbl">Your usual foods. Search or pick a group for more.</p>':''}
+  if(q&&!list.length){$('flist').innerHTML='<p class="empty" style="margin:8px 0">“'+esc(q)+'” is not in the list yet. Add it below and it will be here next time.</p>';openNf(q,false)}
+  else $('flist').innerHTML=head+list.map(f=>{const open=S.pick===f.id;return '<div class="fi"><button class="row" data-pick="'+esc(f.id)+'" aria-expanded="'+open+'"><span class="nm">'+esc(f.n)+(f.t?' <span lang="ta" class="muted">'+esc(f.t)+'</span>':'')+'<small>'+esc(f.s)+(f.edited?' · edited':'')+'</small></span><span class="kc">'+fmt(f.k)+'<small>'+r1(f.p)+' g</small></span></button>'+
+    (open?pickHtml(f):'')+'</div>'}).join('');
+  if(!(q&&!list.length)&&$('nf').dataset.auto==='1'){$('nf').hidden=true;$('nf').dataset.auto=''}
+  if(S.pick){const f=food(S.pick);if(f)pickPreview(f)}
+}
+function openNf(name,manual){const nf=$('nf');if(nf.hidden){nf.hidden=false;nf.dataset.auto=manual?'':'1';$('nf-n').value=name||'';$('nf-like').value='';$('nf-s').value='';$('nf-k').value='';$('nf-p').value=''}else if(document.activeElement!==$('nf-n')&&name)$('nf-n').value=name}
+function likeOptions(){const g={};for(const f of F){(g[f.c]=g[f.c]||[]).push(f)}$('nf-like').innerHTML='<option value="">Choose…</option><optgroup label="Kind of food">'+LIKE.map((l,i)=>'<option value="L'+i+'">'+esc(l[0])+'</option>').join('')+'</optgroup>'+CATS.filter(c=>g[c[0]]).map(c=>'<optgroup label="'+esc(c[1])+'">'+g[c[0]].map(f=>'<option value="F'+esc(f.id)+'">'+esc(f.n)+' ('+esc(f.s)+')</option>').join('')+'</optgroup>').join('')}
+
+/* ---------- edit dialogs ---------- */
+function openEdit(id){const f=day(S.cur).food.find(x=>x.id===id);if(!f)return;const base=food(f.fid);const gw=f.gw||gramsOf(base||f);S.edit={id,q:f.q,q0:f.q,ad:{...(f.ad||{})},mode:f.gm?'g':'n',gw,more:false,base};$('edTitle').textContent=f.n;$('edServ').textContent='1 serving = '+f.s+(gw?' ≈ '+gw+' g':'');$('ed-m').innerHTML=mealOpts(f.m);$('ed-sh').value=String(shr(f)===1?1:shr(f));$('ed-k').value=r1(f.k);$('ed-p').value=r1(f.p);$('ed-g').value=f.gm||Math.round(f.q*gw);$('ed-keep').checked=false;$('edNote').textContent=noteOf(base);edDraw();$('ed').showModal()}
+function edDraw(){const e=S.edit;if(e.mode==='g')e.q=Math.max(0.01,num($('ed-g').value,0)/(e.gw||1));$('edQ').textContent=qtxt(e.q);$('edN').hidden=e.mode==='g';$('edG').hidden=e.mode!=='g';$('emN').setAttribute('aria-pressed',e.mode!=='g');$('emG').setAttribute('aria-pressed',e.mode==='g');$('edAdds').innerHTML=adsHtml(e.ad,'data-ead',addKeys(e.base,e.ad,e.more));$('edMore').hidden=e.more;const k=num($('ed-k').value,0),p=num($('ed-p').value,0),a=adK(e.ad),s=num($('ed-sh').value,1);$('edTot').textContent='Your total: '+fmt((k*e.q+a.k)*s)+' kcal, '+r1((p*e.q+a.p)*s)+' g protein'}
+function openFe(id){const f=food(id);if(!f)return;S.fe=id;$('fe-n').value=f.n;$('fe-n').disabled=!f.custom;$('fe-s').value=f.s;$('fe-k').value=f.k;$('fe-p').value=f.p;$('fe-g').value=gramsOf(f)||'';$('feReset').hidden=!(!f.custom&&S.over[id]);$('feDel').hidden=!f.custom;$('feNote').textContent=f.custom?'Your own food.':'Built-in food. Changes apply to new entries; past days keep their values.';$('fed').showModal()}
+
+/* ---------- actions ---------- */
+const QUICK=[['tean','Tea','v_tea'],['coffeen','Coffee','v_tea'],['milk','Milk','v_milk'],['black','Black tea','v_tea'],['mor','Buttermilk','v_tea'],['tender','Tender coconut','']];
+const SUGARS=[[0,'No sugar'],[0.5,'½ tsp'],[1,'1 tsp'],[1.5,'1½ tsp'],[2,'2 tsp']];
+function mealOpts(sel){return MEALS.map(m=>'<option'+(m===sel?' selected':'')+'>'+m+'</option>').join('')}
+function renderQuick(){$('quickRow').innerHTML=QUICK.map(q=>'<button class="sm" data-qd="'+q[0]+'">'+q[1]+'</button>').join('')+'<button class="sm pri" id="qaOpen">+ Quick add</button>'}
+function qdVes(){const q=QUICK.find(x=>x[0]===S.qd.id);return S.vessels.find(v=>v.id===q[2])||null}
+function qdDraw(){const e=S.qd,f=food(e.id),v=qdVes(),ml=(v?v.ml:200)*e.n;const isSug=!/tender|mor|black/.test(e.id)||e.id==='black';
+  $('qdN').textContent=qtxt(e.n);$('qdServ').textContent=e.id==='tender'?'1 = one coconut':(v?v.n+' = '+v.ml+' ml':'1 = 200 ml')+'. Milk counted, sugar added below.';
+  $('qdSugar').innerHTML=SUGARS.map(s=>'<button class="sm" data-qs="'+s[0]+'" aria-pressed="'+(e.sugar===s[0])+'">'+s[1]+'</button>').join('');$('qdSugar').parentElement.hidden=!isSug;
+  const q=e.id==='tender'?e.n:ml/mlPer(f),k=f.k*q+e.sugar*e.n*ADD.sugar[2];$('qdTot').textContent=fmt(k)+' kcal, '+r1(f.p*q)+' g protein';e.q=q;e.ml=ml}
+function openQd(id){const m=meta(),f=food(id);if(!f)return;S.qd={id,n:1,sugar:num0((m.sugar||{})[id]),q:1,ml:200};$('qdTitle').textContent=QUICK.find(x=>x[0]===id)[1];$('qd-m').innerHTML=mealOpts(S.cur===today()?guessMeal():'Anytime');qdDraw();$('qd').showModal()}
+function openSheet(m){S.meal=m||(S.cur===today()?guessMeal():S.meal);S.pick=null;S.pq=1;S.pad={};$('q').value='';S.cat='';$('nf').hidden=true;$('sheet').showModal();renderSheet()}
+function logFood(f,q,ad,gm,ml,mt,sh){const o={id:rid(),fid:f.id,n:f.n,s:f.s,k:f.k,p:f.p,q,m:S.meal,ad,sh,at:Date.now()};if(gm){o.gm=gm;o.gw=gramsOf(f)}if(ml){o.ml=ml;o.mt=mt}day(S.cur).food.push(cleanFood(o));toast('Added '+(mt?mt:gm?gm+' g':qtxt(q)+' ×')+' '+f.n+' to '+S.meal.toLowerCase())}
+function step(obj,spec){const[k,dv]=spec.split(':');obj[k]=Math.max(0,num0(obj[k])+Number(dv));if(!obj[k])delete obj[k]}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const ds=b.dataset,d=S.cur;
+  if(ds.tab){S.tab=ds.tab;render();return}
+  if(b.id==='prev'){S.cur=addDays(S.cur,-1);render();return}
+  if(b.id==='next'){if(S.cur<today())S.cur=addDays(S.cur,1);render();return}
+  if(b.id==='addFood'){openSheet();return}
+  if(b.id==='closeSheet'){$('sheet').close();return}
+  if(ds.addm){openSheet(ds.addm);return}
+  if(ds.qd){openQd(ds.qd);return}
+  if(ds.qn){S.qd.n=Math.max(0.5,S.qd.n+Number(ds.qn));qdDraw();return}
+  if(ds.qs!==undefined){S.qd.sugar=Number(ds.qs);qdDraw();return}
+  if(b.id==='qdClose'){$('qd').close();return}
+  if(b.id==='qdAdd'){const e=S.qd,f=food(e.id),v=qdVes(),m=meta();setMeta({sugar:{...(m.sugar||{}),[e.id]:e.sugar}});const keep=S.meal;S.meal=$('qd-m').value;const sug=e.sugar*e.n;
+    logFood(f,e.q,sug>0?{sugar:sug}:{},0,e.id==='tender'?0:Math.round(e.ml),e.id==='tender'?'':(v?v.n:'Tumbler')+(e.n!==1?' × '+qtxt(e.n):'')+' ('+Math.round(e.ml)+' ml)');S.meal=keep;$('qd').close();persist();return}
+  if(b.id==='qaOpen'){for(const i of ['qa-n','qa-k','qa-p'])$(i).value='';$('qa-m').innerHTML=mealOpts(S.cur===today()?guessMeal():'Anytime');$('qa').showModal();$('qa-n').focus();return}
+  if(b.id==='qaClose'){$('qa').close();return}
+  if(b.id==='qaAdd'){const n=$('qa-n').value.trim(),k=num($('qa-k').value,NaN);if(!n||!isFinite(k)){toast('Enter what it was and its kcal');return}day(S.cur).food.push(cleanFood({id:rid(),fid:'quick',n,s:'1 item',k,p:num($('qa-p').value,0),q:1,m:$('qa-m').value,at:Date.now()}));$('qa').close();toast('Added '+n);persist();return}
+  if(ds.meal){S.meal=ds.meal;renderSheet();return}
+  if(ds.cat!==undefined){S.cat=ds.cat;$('q').value='';S.pick=null;renderSheet();return}
+  if(ds.psh){S.psh=Number(ds.psh);renderSheet();return}
+  if(b.id==='addBowl'||ds.addbowl){$('sheet').close();S.tab='settings';render();$('v-n').value='Rice bowl';$('v-how').value='ml';vHow();$('v-ml').focus();toast('Fill your bowl with water, measure it, and save');return}
+  if(b.id==='savePouch'){const g=i=>$(i).value;S.set={...S.set,pouch:{ml:num(g('o-ml'),1000),open:g('o-open'),done:g('o-done'),left:num(g('o-left'),0),people:Math.max(1,num(g('o-people'),2)),share:num(g('o-share'),0)},at:Date.now()};toast('Oil pouch saved');persist();return}
+  if(ds.pick){S.pick=S.pick===ds.pick?null:ds.pick;S.pq=1;S.pad={};S.pu='n';S.psh=1;S.pv='';S.pf=1;S.pn=1;S.more=false;const pf=food(ds.pick);S.pgv=pf?gramsOf(pf):100;renderSheet();return}
+  if(ds.pu){S.pu=ds.pu;const pf=food(S.pick);if(S.pu==='g')S.pgv=Math.round(S.pq*(pf?gramsOf(pf):100));if(S.pu==='v'){S.pv='';S.pf=1;S.pn=1;S.pml=Math.round(S.pq*(pf?mlPer(pf):100))}renderSheet();return}
+  if(ds.pvv){S.pv=ds.pvv;S.pf=1;S.pn=1;const v=S.vessels.find(x=>x.id===S.pv);if(v)S.pml=Math.round(v.ml);renderSheet();return}
+  if(ds.pf){S.pf=Number(ds.pf);const v=S.vessels.find(x=>x.id===S.pv);if(v)S.pml=Math.round(v.ml*S.pf*S.pn);renderSheet();return}
+  if(ds.pn){S.pn=Math.max(1,S.pn+Number(ds.pn));const v=S.vessels.find(x=>x.id===S.pv);if(v)S.pml=Math.round(v.ml*S.pf*S.pn);renderSheet();return}
+  if(ds.vdel){S.vessels=S.vessels.filter(v=>v.id!==ds.vdel);toast('Vessel removed');persist();return}
+  if(ds.vedit){const v=S.vessels.find(x=>x.id===ds.vedit);if(v){$('v-n').value=v.n;$('v-how').value='ml';$('v-ml').value=v.ml;vHow()}return}
+  if(b.id==='vSave'){const n=$('v-n').value.trim(),ml=vMl();if(!n||!(ml>0)){toast('Enter a name and its ml or measurements');return}const ex=S.vessels.find(v=>v.n.toLowerCase()===n.toLowerCase());if(ex){ex.ml=ml;ex.at=Date.now()}else S.vessels.push({id:'v_'+rid(),n,ml,at:Date.now()});for(const i of ['v-n','v-ml','v-top','v-bot','v-h'])$(i).value='';toast('Saved '+n+': '+fmt(ml)+' ml');persist();return}
+  if(b.id==='saveDosa'){S.set={...S.set,batterMl:num($('s-batter').value,0),dosaiG:num($('s-dosaig').value,0),at:Date.now()};document.activeElement?.blur?.();toast('Dosai size saved');persist();return}
+  if(ds.pgs){S.pgv=Number(ds.pgs);renderSheet();return}
+  if(ds.more){S.more=true;renderSheet();return}
+  if(ds.emode){S.edit.mode=ds.emode;if(ds.emode==='g')$('ed-g').value=Math.round(S.edit.q*(S.edit.gw||1));edDraw();return}
+  if(b.id==='edMore'){S.edit.more=true;edDraw();return}
+  if(ds.pq){S.pq=Math.max(0.5,S.pq+Number(ds.pq));renderSheet();return}
+  if(ds.pqs){S.pq=Number(ds.pqs);renderSheet();return}
+  if(ds.pad){step(S.pad,ds.pad);renderSheet();return}
+  if(ds.add){const f=food(ds.add);if(!f)return;const t=pickTotals(f);if(!(t.q>0)){toast('Enter how much you ate');return}logFood(f,t.q,S.pad,S.pu==='g'?Math.round(num(S.pgv,0)):0,S.pu==='v'?Math.round(num(S.pml,0)):0,S.pu==='v'?vesText(f):'',S.psh||1);S.pick=null;S.psh=1;S.pq=1;S.pad={};S.pu='n';persist();return}
+  if(b.id==='nfOpen'){$('nf').hidden=false;$('nf').dataset.auto='';$('nf-n').value=$('q').value.trim();$('nf-n').focus();return}
+  if(b.id==='nfAdd'||b.id==='nfSave'){const n=$('nf-n').value.trim(),k=num($('nf-k').value,NaN),p=num($('nf-p').value,0);if(!n||!isFinite(k)){toast('Enter a name and kcal');return}const c=cleanCustom({id:'c_'+rid(),n,s:$('nf-s').value.trim()||'1 serving',k,p,g:num($('nf-g').value,0)});S.custom.push(c);$('nf').hidden=true;$('nf').dataset.auto='';
+    if(b.id==='nfAdd'){logFood(c,1,{})}else toast('Saved to My foods');$('q').value='';persist();return}
+  if(ds.copy){const y=S.days[addDays(d,-1)];if(!y)return;const x=day(d);for(const f of y.food.filter(f=>f.m===ds.copy))x.food.push(cleanFood({...f,id:rid(),at:Date.now()}));toast('Copied yesterday\'s '+ds.copy.toLowerCase());persist();return}
+  if(ds.edit){openEdit(ds.edit);return}
+  if(ds.eq){S.edit.q=Math.max(0.5,S.edit.q+Number(ds.eq));edDraw();return}
+  if(ds.ead){step(S.edit.ad,ds.ead);edDraw();return}
+  if(b.id==='edClose'){$('ed').close();return}
+  if(b.id==='edSave'){const x=day(d),f=x.food.find(z=>z.id===S.edit.id);if(f){const same=Math.abs(S.edit.q-S.edit.q0)<1e-9&&S.edit.mode!=='g';if(!same){delete f.ml;delete f.mt}f.q=S.edit.q;if(S.edit.mode==='g'){f.gm=Math.round(num($('ed-g').value,0));f.gw=S.edit.gw}else{delete f.gm;delete f.gw}f.m=$('ed-m').value;f.k=num($('ed-k').value,f.k);f.p=num($('ed-p').value,f.p);f.ad=cleanAd(S.edit.ad);if(!Object.keys(f.ad).length)delete f.ad;const sh=num($('ed-sh').value,1);if(sh>0&&sh<1)f.sh=sh;else delete f.sh;
+      if($('ed-keep').checked){const c=S.custom.find(z=>z.id===f.fid);if(c){c.k=f.k;c.p=f.p}else if(F.some(z=>z.id===f.fid))S.over[f.fid]={...(S.over[f.fid]||{}),s:f.s,k:f.k,p:f.p,at:Date.now()}}}
+    $('ed').close();persist();return}
+  if(b.id==='edDel'){const x=day(d);x.food=x.food.filter(f=>f.id!==S.edit.id);$('ed').close();toast('Removed');persist();return}
+  if(ds.fe){openFe(ds.fe);return}
+  if(b.id==='fedClose'){$('fed').close();return}
+  if(b.id==='feSave'){const id=S.fe,c=S.custom.find(z=>z.id===id),s=$('fe-s').value.trim()||'1 serving',k=num($('fe-k').value,0),p=num($('fe-p').value,0),g=num($('fe-g').value,0);if(c){c.n=$('fe-n').value.trim()||c.n;c.s=s;c.k=k;c.p=p;if(g>0)c.g=g}else{S.over[id]={s,k,p,at:Date.now()};if(g>0)S.over[id].g=g}$('fed').close();toast('Food values saved');persist();return}
+  if(b.id==='feReset'){delete S.over[S.fe];$('fed').close();toast('Back to original values');persist();return}
+  if(b.id==='feDel'){S.custom=S.custom.filter(c=>c.id!==S.fe);$('fed').close();toast('Food deleted. Past entries stay.');persist();return}
+  if(b.id==='saveSteps'){day(d).steps=Math.max(0,Math.round(num($('steps').value,0)));$('steps').blur();toast('Steps saved');persist();return}
+  if(b.id==='addAct'){const a=ACTS.find(x=>x[0]===$('actType').value),min=num($('actMin').value,0);let met=a[2];if(a[0]==='other')met=num($('actMet').value,0);if(min<=0||met<=0){toast('Enter minutes'+(a[0]==='other'?' and a MET value':''));return}day(d).act.push({id:rid(),type:a[0],n:a[1],met,min,at:Date.now()});$('actMin').value='';toast('Workout added');persist();return}
+  if(ds.adel){const x=day(d);x.act=x.act.filter(a=>a.id!==ds.adel);persist();return}
+  if(b.id==='saveW'){const w=num($('wIn').value,NaN);day(d).weight=isFinite(w)&&w>20?r1(w):null;$('wIn').blur();toast(day(d).weight?'Weight saved':'Weight cleared');persist();return}
+  if(b.id==='saveSet'){const g=k=>num($('s-'+k).value,S.set[k]);S.set={...S.set,weight:g('weight'),height:g('height'),age:g('age'),sex:$('s-sex').value,kmin:g('kmin'),kmax:g('kmax'),pmin:g('pmin'),pmax:g('pmax'),factor:g('factor'),at:Date.now()};document.activeElement?.blur?.();$('setNote').textContent='Saved.';persist();return}
+  if(ds.r){S.range=Number(ds.r);for(const x of document.querySelectorAll('#rangeSeg button'))x.setAttribute('aria-pressed',x.dataset.r===ds.r);renderHistory();return}
+  if(ds.hv){S.hv=ds.hv;renderHistory();return}
+  if(b.id==='shareJson'){shareBackup();return}
+  if(b.id==='expJson'){download('food-tracker-backup-'+today()+'.json',JSON.stringify(dump()),'application/json');setMeta({backup:Date.now()});bkNote();toast('Backup downloaded');return}
+  if(b.id==='impBtn'){$('impFile').click();return}
+  if(b.id==='dlCsv'){download('food-tracker-daily-'+today()+'.csv',dailyCsv(S.range),'text/csv');return}
+  if(b.id==='dlFoodCsv'){download('food-tracker-foods-'+today()+'.csv',foodCsv(S.range),'text/csv');return}
+  if(b.id==='copyCsv'){navigator.clipboard.writeText(dailyCsv(S.range)).then(()=>toast('Copied')).catch(()=>toast('Copy was blocked here, use Download'));return}
+});
+$('q').addEventListener('input',()=>{S.pick=null;renderSheet()});
+$('nf-like').addEventListener('change',()=>{const v=$('nf-like').value;let s,k,p;if(v[0]==='L'){[,s,k,p]=LIKE[+v.slice(1)]}else if(v[0]==='F'){const f=F.find(x=>x.id===v.slice(1));if(!f)return;s=f.s;k=f.k;p=f.p}else return;$('nf-s').value=s;$('nf-k').value=k;$('nf-p').value=p});
+for(const id of ['ed-k','ed-p','ed-g'])$(id).addEventListener('input',edDraw);
+$('ed-sh').addEventListener('change',edDraw);
+$('flist').addEventListener('input',e=>{if(e.target.id==='pg')S.pgv=e.target.value;else if(e.target.id==='pml'){S.pml=e.target.value;S.pv=''}else return;const f=food(S.pick);if(f)pickPreview(f)});
+function vMl(){if($('v-how').value==='dim'){const D=num($('v-top').value,0),d=num($('v-bot').value,0)||D,h=num($('v-h').value,0);return Math.round(Math.PI*h/12*(D*D+D*d+d*d))}return num($('v-ml').value,0)}
+function vHow(){const dim=$('v-how').value==='dim';$('vDim').hidden=!dim;$('vMl').hidden=dim;$('vCalc').textContent=dim?(vMl()>0?'≈ '+fmt(vMl())+' ml when full. A rounded bowl can be 10 to 15% less.':'For a straight cup, put the same width for top and bottom.'):'Water fill: fill the vessel with water and pour it into a bottle whose ml you know, or weigh the water (1 ml = 1 g).'}
+$('v-how').addEventListener('change',vHow);for(const i of ['v-top','v-bot','v-h'])$(i).addEventListener('input',vHow);
+$('impFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const r=merge(JSON.parse(await f.text()));persist();toast('Imported '+r.nf+' foods and '+r.na+' workouts on '+r.nd+' days')}catch(err){toast('That file is not a backup from this tracker')}});
+$('actType').innerHTML=ACTS.map(a=>'<option value="'+a[0]+'">'+a[1]+(a[2]?' (MET '+a[2]+')':'')+'</option>').join('');
+$('actType').addEventListener('change',()=>{$('metBox').hidden=$('actType').value!=='other'});
+if(window.ResizeObserver)new ResizeObserver(()=>{if(S.tab==='history')drawW()}).observe($('wchart'));
+let lastToday=today();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const t=today();if(t!==lastToday){if(S.cur===lastToday)S.cur=t;lastToday=t}render()});
+likeOptions();renderQuick();load();render();
+}
+</script>
+</body>
+</html>
