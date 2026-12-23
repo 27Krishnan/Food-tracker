@@ -100,7 +100,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .exh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:space-between}
 .exh .seg button{min-height:30px;font-size:12.5px;padding:0 9px}
 .tog{background:transparent;color:var(--leaf);min-height:34px;padding:0 4px;font-size:13.5px;justify-self:start}
-.pbar{position:sticky;bottom:0;z-index:2;background:var(--soft);margin:0 -8px -8px;padding:8px;border-top:1px solid var(--line);border-radius:0 0 10px 10px;display:flex;align-items:center;gap:6px}
+.pbar{position:sticky;bottom:0;z-index:2;background:var(--soft);margin:0 -8px -8px;padding:8px;border-top:1px solid var(--line);border-radius:0 0 10px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .pbar .tot{flex:1;min-width:0;line-height:1.15}
 .pbar .tot b{font-size:17px;display:block}
 .pbar .tot small{color:var(--mute);font-size:12px}
@@ -136,6 +136,22 @@ td.n,th.n{text-align:end}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:420px){.st b{font-size:17px}.tabs button{padding:0 8px;font-size:13px}.top h1{font-size:16px}}
 [hidden]{display:none!important}
+.nrow{display:grid;grid-template-columns:92px minmax(0,1fr) 92px;gap:8px;align-items:center;font-size:13.5px;padding:3px 0}
+.nrow .v{text-align:end;font-weight:700}
+.nrow .v small{font-weight:400;color:var(--mute)}
+.bar{height:8px;background:var(--bg);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--leaf);border-radius:5px}
+.habs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.habs button[aria-pressed=true]{background:var(--leaf);color:#fff}
+.habs .wat{display:flex;align-items:center;gap:4px;background:var(--bg);border-radius:9px;padding:0 4px}
+.habs .wat b{min-width:20px;text-align:center}
+details.kid{margin-top:8px}
+details.kid summary{cursor:pointer;font-weight:600;font-size:14px;padding:6px 0}
+.facts{width:100%;font-size:13.5px}
+.facts td,.facts th{padding:4px 6px;white-space:normal}
+.facts td.n,.facts th.n{text-align:end}
+#bcVideo{width:100%;max-height:240px;background:#000;border-radius:10px;object-fit:cover}
+.warn{background:var(--acc);color:#1d1600;border-radius:8px;padding:6px 8px;font-size:13px}
 </style>
 </head>
 <body>
@@ -168,9 +184,10 @@ td.n,th.n{text-align:end}
 <main><div class="wrap">
 <div id="vToday" class="grid">
   <section>
-    <h2>Food <button class="pri sm" id="addFood">+ Add food</button></h2>
+    <h2>Food <span style="display:flex;gap:6px"><button class="sm" id="scanOpen">Scan pack</button><button class="pri sm" id="addFood">+ Add food</button></span></h2>
     <div class="quick" id="quickRow"></div>
     <div id="meals"></div>
+    <div class="card" id="nutCard" style="margin-top:10px"></div>
   </section>
   <section>
     <h2>Activity and weight</h2>
@@ -314,7 +331,7 @@ td.n,th.n{text-align:end}
 <dialog id="sheet" aria-label="Add food">
   <div class="sh">
     <div class="shtop">
-      <div class="hd"><h2>Add food</h2><button id="closeSheet" class="sm">Done</button></div>
+      <div class="hd"><h2>Add food</h2><span style="display:flex;gap:6px"><button id="scanOpen2" class="sm">Scan pack</button><button id="closeSheet" class="sm">Done</button></span></div>
       <div class="seg" id="mealSeg"></div>
       <input id="q" type="search" placeholder="Search: poori, இட்லி, biryani…" autocomplete="off">
       <div class="seg" id="catSeg"></div>
@@ -334,6 +351,36 @@ td.n,th.n{text-align:end}
         </div>
         <div class="line"><button class="pri" id="nfAdd">Save and add</button><button id="nfSave">Save only</button></div>
       </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="bc" aria-label="Scan a packet">
+  <div class="dlg">
+    <div class="hd"><h2 style="font-size:16px">Scan a packet</h2><button id="bcClose" class="sm">Close</button></div>
+    <video id="bcVideo" playsinline muted hidden></video>
+    <div class="line"><button class="pri" id="bcCam">Use camera</button></div>
+    <div class="line"><div><label for="bc-code">Or type the number under the barcode</label><input id="bc-code" type="text" inputmode="numeric" maxlength="14" placeholder="e.g. 8901063010567"></div><button id="bcFind">Look up</button></div>
+    <p class="muted" id="bcMsg" style="margin:0">Only the barcode number is sent to Open Food Facts, a free public food database. Nothing else leaves your phone.</p>
+    <div id="bcOut"></div>
+    <div class="nf" id="bcForm" hidden>
+      <b>Values from the label</b>
+      <p class="muted" style="margin:0">Copy them from the nutrition table on the pack, the "per 100 g" column. Leave a box empty if the pack does not show it.</p>
+      <div class="line">
+        <div style="flex-basis:100%"><label for="bf-n">Name</label><input id="bf-n" maxlength="60"></div>
+        <div><label for="bf-sv">One serving (g)</label><input id="bf-sv" type="number" inputmode="decimal" min="0"></div>
+        <div><label for="bf-pc">Pieces in one serving</label><input id="bf-pc" type="number" inputmode="decimal" min="0" placeholder="optional"></div>
+        <div><label for="bf-k">kcal per 100 g</label><input id="bf-k" type="number" inputmode="decimal" min="0"></div>
+        <div><label for="bf-p">Protein g /100 g</label><input id="bf-p" type="number" inputmode="decimal" min="0" step="0.1"></div>
+        <div><label for="bf-su">Sugar g /100 g</label><input id="bf-su" type="number" inputmode="decimal" min="0" step="0.1"></div>
+        <div><label for="bf-fa">Fat g /100 g</label><input id="bf-fa" type="number" inputmode="decimal" min="0" step="0.1"></div>
+        <div><label for="bf-sf">Saturated fat g /100 g</label><input id="bf-sf" type="number" inputmode="decimal" min="0" step="0.1"></div>
+        <div><label for="bf-na">Sodium mg /100 g</label><input id="bf-na" type="number" inputmode="decimal" min="0"></div>
+        <div><label for="bf-fi">Fibre g /100 g</label><input id="bf-fi" type="number" inputmode="decimal" min="0" step="0.1"></div>
+        <div><label for="bf-ca">Calcium mg /100 g</label><input id="bf-ca" type="number" inputmode="decimal" min="0"></div>
+        <div><label for="bf-fe">Iron mg /100 g</label><input id="bf-fe" type="number" inputmode="decimal" min="0" step="0.1"></div>
+      </div>
+      <div class="line"><button class="pri" id="bfSave">Save this packet</button></div>
     </div>
   </div>
 </dialog>
@@ -730,7 +777,7 @@ function admSeg(){const g=adm()==='g';return '<button class="sm" data-adm="u" ar
 function adTxt(k,n){n=num0(n);const nm=ADD[k][0].toLowerCase();return (Math.abs(n*2-Math.round(n*2))<1e-6||!AG[k])?nm+' ×'+qtxt(n):nm+' '+Math.round(n*AG[k])+' '+agU(k)}
 function setG(obj,k,g){g=Math.max(0,num0(g));if(g>0&&AG[k])obj[k]=Math.min(50,g/AG[k]);else delete obj[k]}
 function stepG(obj,spec){const[k,dv]=spec.split(':');if(!AG[k])return;setG(obj,k,Math.round(num0(obj[k])*AG[k])+Number(dv))}
-function addSet(f){if(!f)return['oil','ghee','sugar'];const id=f.id||'',n=(f.n||'').toLowerCase(),c=f.c;
+function addSet(f){if(!f)return['oil','ghee','sugar'];if(f.bc)return[];const id=f.id||'',n=(f.n||'').toLowerCase(),c=f.c;
  if(/pazhaya/.test(n))return['onion','curd','mor','pickle'];
  if(/dosai|dosa|uthappam|adai|pesarattu/.test(n))return['cchut','tchut','mchut','pchut','sambar','podi','oil','ghee','butter'];
  if(c==='T'&&/idli|kozhukattai|paniyaram/.test(n))return['cchut','tchut','mchut','sambar','podi','ghee','oil'];
@@ -751,7 +798,7 @@ function addSet(f){if(!f)return['oil','ghee','sugar'];const id=f.id||'',n=(f.n||
  if(c==='K')return['oil','coco'];
  return['oil','ghee','sugar']}
 const NOTES={kd:'Includes about ¼ tsp oil on the tawa (about 11 kcal). Chutney, sambar and podi are not included.',kdno:'Made with no oil at all. Chutney and sambar are not included.',kdonion:'Onion on top and about ½ tsp oil on the tawa. Chutney and sambar are not included.',kdghee:'About ½ tsp ghee on the tawa instead of oil. Chutney and sambar are not included.',kdp:'Includes 1 tbsp podi and 1 tsp gingelly oil.',pzh:'Soaked rice and its water only. Onion, curd and buttermilk are not included.',pz:'Soaked rice and its water only. Onion, curd and buttermilk are not included.',idli:'Steamed, nothing added. Chutney, sambar and podi are not included.',gheepodiidli:'Includes podi and a little ghee.',sambaridli:'Includes the sambar.',sambarvadai:'Includes the sambar.',rice:'Plain cooked rice, nothing added.'};
-function noteOf(f){if(!f)return'';if(f.custom)return'Your own food: the value is what you entered.';const pre=f.pers?'Worked out from '+f.pers+'. ':'';if(NOTES[f.id])return pre+NOTES[f.id];const n=(f.n||'').toLowerCase(),c=f.c;
+function noteOf(f){if(!f)return'';if(f.custom)return f.bc?(f.src==='off'?'Values from Open Food Facts.':'Values from the label you entered.'):'Your own food: the value is what you entered.';const pre=f.pers?'Worked out from '+f.pers+'. ':'';if(NOTES[f.id])return pre+NOTES[f.id];const n=(f.n||'').toLowerCase(),c=f.c;
  if(/pazhaya/.test(n))return'As named.';
  if(/dosai|dosa|uthappam|adai|pesarattu/.test(n))return'Includes the oil on the tawa (about ¼ tsp). Add extra oil or ghee only if more was used. Chutney and sambar are not included.';
  if(c==='T'&&/idli|idiyappam|puttu|kozhukattai/.test(n))return'Steamed, nothing added. Sides are not included.';
@@ -797,6 +844,7 @@ const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\u0B80-\u0BFF]+/g,'')
 const S={days:{},set:{...DEF},custom:[],over:{},vessels:DEFV.map(v=>({...v})),qd:null,ts:{},del:{},idx:{},pv:"",pf:1,pn:1,pml:100,cur:today(),meal:guessMeal(),tab:'today',cat:'',range:7,hv:'days',pick:null,pq:1,pad:{},pu:'n',pgv:100,more:false,edit:null,fe:null};
 
 function day(d){return S.days[d]||(S.days[d]={date:d,food:[],act:[],steps:0,weight:null})}
+const hasHK=x=>!!(x&&((x.hab&&Object.keys(x.hab).length)||(x.kid&&Object.keys(x.kid).length)));
 function weightOn(d){let best=null;for(const k in S.days){const w=S.days[k].weight;if(w&&k<=d&&(!best||k>best))best=k}return best?S.days[best].weight:S.set.weight}
 const stepK=(st,w)=>st/1000*2.5*w/6;
 const actK=(a,w)=>Math.max(0,a.met-1)*w*a.min/60;
@@ -818,7 +866,7 @@ const keyOf=f=>norm(f.n+' '+(f.a||''))+'|'+(f.t||'');
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
 
 /* ---------- storage ---------- */
-function cleanDays(){const o={};for(const k in S.days){const x=S.days[k];if(x.food.length||x.act.length||x.steps||x.weight)o[k]=x}return o}
+function cleanDays(){const o={};for(const k in S.days){const x=S.days[k];if(x.food.length||x.act.length||x.steps||x.weight||hasHK(x))o[k]=x}return o}
 function dump(){return{app:'food-tracker',v:3,days:cleanDays(),set:S.set,custom:S.custom,over:S.over,vessels:S.vessels,ts:S.ts,del:S.del,at:Date.now()}}
 function cleanVes(v){return{id:txt(v.id,40),n:txt(v.n,40),ml:num0(v.ml),at:num0(v.at)}}
 function persist(){render();stamp();saveLocal();scheduleSync()}
@@ -829,12 +877,14 @@ function warnStore(){const bn=$('banner');bn.hidden=false;bn.textContent='This b
 function cleanAd(a){const o={};if(a)for(const x in ADD){const n=num0(a[x]);if(n>0)o[x]=Math.min(n,50)}return o}
 function cleanFood(f){const o={id:txt(f.id,40),fid:txt(f.fid,40),n:txt(f.n,80),s:txt(f.s,40),k:num0(f.k),p:num0(f.p),q:num0(f.q)||1,m:mealOf(f.m),at:num0(f.at)};const ad=cleanAd(f.ad);if(Object.keys(ad).length)o.ad=ad;if(num0(f.gm)>0){o.gm=num0(f.gm);o.gw=num0(f.gw)}if(num0(f.ml)>0){o.ml=num0(f.ml);o.mt=txt(f.mt,80)}const sh=num0(f.sh);if(sh>0&&sh<1)o.sh=sh;return o}
 function cleanAct(a){return{id:txt(a.id,40),type:txt(a.type,20),n:txt(a.n,60),met:num0(a.met),min:num0(a.min),at:num0(a.at)}}
-function cleanCustom(c){const o={id:txt(c.id,40),n:txt(c.n,60),s:txt(c.s,30),k:num0(c.k),p:num0(c.p)};if(num0(c.g)>0)o.g=num0(c.g);return o}
+function cleanCustom(c){const o={id:txt(c.id,40),n:txt(c.n,60),s:txt(c.s,30),k:num0(c.k),p:num0(c.p)};if(num0(c.g)>0)o.g=num0(c.g);
+ if(c.bc&&/^\d{6,14}$/.test(String(c.bc))){o.bc=String(c.bc);if(num0(c.pc)>0)o.pc=num0(c.pc);if(num0(c.sv)>0)o.sv=num0(c.sv);o.src=c.src==='off'?'off':'label';const h={};const n=c.h||{};for(const q of H100)if(n[q]!==null&&n[q]!==undefined&&n[q]!==''&&isFinite(Number(n[q]))&&Number(n[q])>=0)h[q]=Number(n[q]);o.h=h}
+ for(const q of ['ca','fe','fib','va'])if(c[q]!==undefined&&isFinite(Number(c[q]))&&Number(c[q])>=0)o[q]=Number(c[q]);return o}
 function cleanOver(o){const r={};if(o&&typeof o==='object')for(const id in o){const v=o[id];if(v&&typeof v==='object'){r[txt(id,40)]={s:txt(v.s,30),k:num0(v.k),p:num0(v.p),at:num0(v.at)};if(num0(v.g)>0)r[txt(id,40)].g=num0(v.g)}}return r}
 function load(){
   try{
     const raw=localStorage.getItem(KEY);
-    if(raw){const o=JSON.parse(raw);for(const k in (o.days||{})){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const x=o.days[k]||{};S.days[k]={date:k,food:(x.food||[]).map(cleanFood),act:(x.act||[]).map(cleanAct),steps:num0(x.steps),weight:x.weight?num0(x.weight):null}}
+    if(raw){const o=JSON.parse(raw);for(const k in (o.days||{})){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const x=o.days[k]||{};S.days[k]={date:k,food:(x.food||[]).map(cleanFood),act:(x.act||[]).map(cleanAct),steps:num0(x.steps),weight:x.weight?num0(x.weight):null};const hb=cleanHab(x.hab),kd=cleanKid(x.kid);if(Object.keys(hb).length)S.days[k].hab=hb;if(Object.keys(kd).length)S.days[k].kid=kd}
       S.set={...DEF,...(o.set||{})};S.custom=Array.isArray(o.custom)?o.custom.map(cleanCustom):[];S.over=cleanOver(o.over);if(Array.isArray(o.vessels))S.vessels=o.vessels.map(cleanVes).filter(v=>v.id&&v.ml>0);S.ts=cleanNumMap(o.ts);S.del=cleanNumMap(o.del)}
     localStorage.setItem(KEY+'.t','1');localStorage.removeItem(KEY+'.t');
   }catch(e){warnStore()}
@@ -848,6 +898,7 @@ function merge(o){
     const ai=new Set(x.act.map(a=>a.id));for(const a of (src.act||[]))if(a&&a.id&&!ai.has(a.id)){x.act.push(cleanAct(a));ai.add(a.id);na++;ch=true}
     const st=num0(src.steps);if(st>(x.steps||0)){x.steps=st;ch=true}
     if(!x.weight&&src.weight){x.weight=num0(src.weight);ch=true}
+    for(const [fld,cl] of [['hab',cleanHab],['kid',cleanKid]]){const a=cl(src[fld]),b=x[fld]||{};for(const q in a)if(a[q]>num0(b[q])){b[q]=a[q];ch=true}if(Object.keys(b).length)x[fld]=b}
     if(ch)nd++}
   const ci=new Set(S.custom.map(c=>c.id));for(const c of (o.custom||[]))if(c&&c.id&&!ci.has(c.id))S.custom.push(cleanCustom(c));
   if(Array.isArray(o.vessels)){const vi=new Set(S.vessels.map(v=>v.id));for(const v of o.vessels.map(cleanVes))if(v.id&&v.ml>0&&!vi.has(v.id))S.vessels.push(v)}
@@ -857,7 +908,7 @@ function merge(o){
 }
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 const csvq=v=>{const s=String(v??'');return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
-function dailyCsv(n){const rows=[];for(let i=n-1;i>=0;i--){const d2=addDays(today(),-i),t=totals(d2);rows.push([d2,Math.round(t.k),r1(t.p),Math.round(t.b),t.n?Math.round(t.k-t.b):'',t.n?Math.round(maint(d2)+t.b-t.k):'',t.steps,t.weight??''].join(','))}return'date,kcal_eaten,protein_g,kcal_burned,net_kcal,deficit_kcal,steps,weight_kg\n'+rows.join('\n')}
+function dailyCsv(n){const rows=[];for(let i=n-1;i>=0;i--){const d2=addDays(today(),-i),t=totals(d2);const nu=dayN(d2),hb=habOf(d2);rows.push([d2,Math.round(t.k),r1(t.p),Math.round(t.b),t.n?Math.round(t.k-t.b):'',t.n?Math.round(maint(d2)+t.b-t.k):'',t.steps,t.weight??'',t.n?Math.round(nu.v.ca):'',t.n?r1(nu.v.fe):'',t.n?r1(nu.v.fib):'',t.n?Math.round(nu.v.va):'',hb.k?1:0,hb.f?1:0,hb.s?1:0,hb.w||0,Math.round(kidCa(d2))].join(','))}return'date,kcal_eaten,protein_g,kcal_burned,net_kcal,deficit_kcal,steps,weight_kg,calcium_mg,iron_mg,fibre_g,vitamin_a_ug,keerai,fruit,sundal,water_glasses,son_calcium_mg\n'+rows.join('\n')}
 const extrasTxt=ad=>Object.keys(ad||{}).filter(k=>ADD[k]).map(k=>ADD[k][0].toLowerCase()+' x'+r1(ad[k])).join('; ');
 const qtyTxt=f=>(f.mt?f.mt:f.gm?f.gm+' g':qtxt(f.q)+' × '+f.s)+(shr(f)<1?', your share '+shTxt(shr(f)):'');
 function foodCsv(n){const rows=[];for(let i=n-1;i>=0;i--){const d2=addDays(today(),-i),x=S.days[d2];if(!x)continue;for(const f of x.food){rows.push([d2,f.m,csvq(f.n),csvq(f.s),r1(f.q),f.gm||'',f.ml||'',r1(shr(f)),r1(f.k),r1(f.p),csvq(extrasTxt(f.ad)),Math.round(adK(f.ad).k),Math.round(entK(f)),r1(entP(f))].join(','))}}return'date,meal,food,serving,servings,grams,ml,share,kcal_per_serving,protein_per_serving,extras,extras_kcal,kcal_total,protein_total\n'+rows.join('\n')}
@@ -897,6 +948,7 @@ function renderToday(){
    '<div class="chips"><span class="muted" style="align-self:center">Add to:</span>'+empty.map(m=>'<button class="sm" data-addm="'+m+'">+ '+m+(MEAL_HINT[m]?' <span class="muted" style="font-weight:400">('+MEAL_HINT[m]+')</span>':'')+'</button>').join('')+'</div>'+
    (yx&&empty.some(m=>yx.food.some(f=>f.m===m))?'<div class="chips"><span class="muted" style="align-self:center">Same as yesterday:</span>'+empty.filter(m=>yx.food.some(f=>f.m===m)).map(m=>'<button class="sm" data-copy="'+m+'">'+m+'</button>').join('')+'</div>':'')+
    '<p class="muted" style="margin:0">Tap any food to change pieces or grams, kcal, protein, the time slot or the extras.</p>';
+  renderNut(d);
   const w=weightOn(d);
   if(document.activeElement!==$('steps'))$('steps').value=x.steps||'';
   $('stepsNote').textContent=x.steps?fmt(x.steps)+' steps ≈ '+fmt(stepK(x.steps,w))+' kcal burned.':'Type the step count from your phone\'s health app.';
@@ -909,7 +961,7 @@ function rowsFor(n){const end=today(),rows=[];for(let i=n-1;i>=0;i--){const d=ad
 function renderHistory(){
   const s=S.set,rows=rowsFor(S.range),all=rows.filter(r=>r.n),fin=all.filter(r=>r.d<today()),logged=fin.length?fin:all;const avg=f=>logged.length?logged.reduce((a,r)=>a+r[f],0)/logged.length:0;
   const onT=logged.filter(r=>r.k<=s.kmax).length,pOk=logged.filter(r=>r.p>=s.pmin).length,defs=fin.reduce((a,r)=>a+maint(r.d)+r.b-r.k,0);
-  $('kpis').innerHTML=[['Avg eaten',fmt(avg('k'))+' kcal'],['Avg protein',r1(avg('p'))+' g'],['Avg burned',fmt(avg('b'))+' kcal'],['Within calories',onT+' of '+logged.length+' days'],['Protein reached',pOk+' of '+logged.length+' days'],['Total deficit',fin.length?fmt(defs)+' ≈ '+r1(defs/7700)+' kg':'–']].map(k=>'<div class="kpi"><span>'+k[0]+'</span><b>'+k[1]+'</b></div>').join('');
+  $('kpis').innerHTML=[['Avg eaten',fmt(avg('k'))+' kcal'],['Avg protein',r1(avg('p'))+' g'],['Avg burned',fmt(avg('b'))+' kcal'],['Within calories',onT+' of '+logged.length+' days'],['Protein reached',pOk+' of '+logged.length+' days'],['Total deficit',fin.length?fmt(defs)+' ≈ '+r1(defs/7700)+' kg':'–'],...habKpis(rows)].map(k=>'<div class="kpi"><span>'+k[0]+'</span><b>'+k[1]+'</b></div>').join('');
   for(const b of document.querySelectorAll('#hvSeg button'))b.setAttribute('aria-pressed',b.dataset.hv===S.hv);
   $('hDays').hidden=S.hv!=='days';$('hEntries').hidden=S.hv!=='entries';
   const mx=Math.max(s.kmax*1.3,...rows.map(r=>r.k)),rev=rows.slice().reverse();
@@ -952,15 +1004,15 @@ function adsHtml(ad,attr,keys){const gm=adm()==='g';return keys.map(x=>{const a=
 function addKeys(f,ad,more){const base=addSet(f);const used=Object.keys(ad||{}).filter(k=>ADD[k]&&!base.includes(k));const rest=more?Object.keys(ADD).filter(k=>!LEGACY[k]&&!base.includes(k)&&!used.includes(k)):[];return base.concat(used,rest)}
 function pickTotals(f){const q=S.pu==='g'?num(S.pgv,0)/(gramsOf(f)||1):S.pu==='v'?num(S.pml,0)/mlPer(f):S.pq,a=adK(S.pad),s=S.psh||1;return{q,k:(f.k*q+a.k)*s,p:(f.p*q+a.p)*s}}
 function vesText(f){const ml=Math.round(num(S.pml,0)),v=S.vessels.find(x=>x.id===S.pv);const tail=isPaz(f)?' rice':'';if(v&&Math.round(v.ml*S.pf*S.pn)===ml){const fl=FILLS.find(x=>x[0]===S.pf);return v.n+', '+(fl?fl[1].toLowerCase():S.pf)+(S.pn>1?' × '+S.pn:'')+' ('+ml+' ml'+tail+')'}return ml+' ml'+tail}
-function pickPreview(f){const el=$('pkv');if(!el)return;const t=pickTotals(f);el.innerHTML='<b>'+fmt(t.k)+' kcal</b><small>'+r1(t.p)+' g protein</small>'}
+function pickPreview(f){const el=$('pkv');if(!el)return;const t=pickTotals(f);el.innerHTML='<b>'+fmt(t.k)+' kcal</b><small>'+r1(t.p)+' g protein</small>';const w=$('pkw');if(w){const m=overServing(f,t.q);w.hidden=!m;w.textContent=m}}
 function pickHtml(f){const g=gramsOf(f),note=noteOf(f),isG=S.pu==='g',isV=S.pu==='v';
- return '<div class="pick">'+(note?'<div class="basenote">'+esc(f.s)+(g?' ≈ '+g+' g':'')+' = '+fmt(f.k)+' kcal. '+esc(note)+'</div>':'<div class="basenote">'+esc(f.s)+(g?' ≈ '+g+' g':'')+' = '+fmt(f.k)+' kcal.</div>')+
+ return '<div class="pick">'+(f.bc?packHtml(f,true):'')+(f.bc?'':nutLine(f))+(note?'<div class="basenote">'+esc(f.s)+(g?' ≈ '+g+' g':'')+' = '+fmt(f.k)+' kcal. '+esc(note)+'</div>':'<div class="basenote">'+esc(f.s)+(g?' ≈ '+g+' g':'')+' = '+fmt(f.k)+' kcal.</div>')+
  '<div class="qty"><span class="seg"><button class="sm" data-pu="n" aria-pressed="'+(!isG&&!isV)+'">Pieces / servings</button><button class="sm" data-pu="g" aria-pressed="'+isG+'">Grams</button><button class="sm" data-pu="v" aria-pressed="'+isV+'">My vessel / ml</button></span></div>'+
  (isV?vesHtml(f):isG?'<div class="qty"><input id="pg" type="number" inputmode="decimal" min="1" step="5" value="'+esc(S.pgv)+'" aria-label="Grams eaten"><span class="muted">grams</span>'+[50,100,150,200].map(v=>'<button class="sm" data-pgs="'+v+'">'+v+'</button>').join('')+'</div>'
      :'<div class="qty"><button class="ic" data-pq="-0.5" aria-label="Less">−</button><b>'+qtxt(S.pq)+'</b><button class="ic" data-pq="0.5" aria-label="More">+</button>'+[1,2,3,4].map(v=>'<button class="sm" data-pqs="'+v+'">'+v+'</button>').join('')+'<span class="muted">× '+esc(f.s)+'</span></div>')+
  '<div class="qty"><span class="muted">Shared?</span><span class="seg">'+SHARES.map(x=>'<button class="sm" data-psh="'+x[0]+'" aria-pressed="'+((S.psh||1)===x[0])+'">'+x[1]+'</button>').join('')+'</span></div>'+
  '<div class="exh"><span class="lbl" style="margin:0">Extras (not in the base value)</span><span class="seg">'+admSeg()+'</span></div><div class="adds">'+adsHtml(S.pad,'data-pad',addKeys(f,S.pad,S.more))+'</div><button class="tog" data-more="'+(S.more?0:1)+'">'+(S.more?'Fewer extras ▴':'More extras ▾')+'</button>'+
- '<div class="pbar"><span class="tot" id="pkv"></span><button class="sm" data-fe="'+esc(f.id)+'">Edit</button><button class="pri" data-add="'+esc(f.id)+'">Add to '+S.meal.toLowerCase()+'</button></div></div>'}
+ '<div class="pbar"><div class="warn" id="pkw" hidden style="flex-basis:100%"></div><span class="tot" id="pkv"></span><button class="sm" data-fe="'+esc(f.id)+'">Edit</button><button class="pri" data-add="'+esc(f.id)+'">Add to '+S.meal.toLowerCase()+'</button></div></div>'}
 function vesHtml(f){return '<div class="qty">'+(S.vessels.length?S.vessels.map(v=>'<button class="sm" data-pvv="'+esc(v.id)+'" aria-pressed="'+(S.pv===v.id)+'">'+esc(v.n)+' · '+fmt(v.ml)+' ml</button>').join(''):'<span class="muted">Add your ladles and bowls in Settings, My vessels.</span>')+((f.c==='R'||isPaz(f)||/rice|sadam|soru/i.test(f.n))&&!S.vessels.some(v=>/bowl|kinnam|கிண்ண/i.test(v.n))?'<button class="sm" data-addbowl="1">+ Add my rice bowl</button>':'')+'</div>'+
  (S.pv?'<div class="qty">'+FILLS.map(x=>'<button class="sm" data-pf="'+x[0]+'" aria-pressed="'+(S.pf===x[0])+'">'+x[1]+'</button>').join('')+'<span class="muted" style="margin-left:6px">times</span><button class="ic" data-pn="-1" aria-label="Fewer">−</button><b>'+S.pn+'</b><button class="ic" data-pn="1" aria-label="More">+</button></div>':'')+
  '<div class="qty"><input id="pml" type="number" inputmode="decimal" min="1" step="10" value="'+esc(S.pml)+'" aria-label="ml eaten"><span class="muted">ml'+(isPaz(f)?' of rice only, not the water':'')+'</span></div>'}
@@ -1006,6 +1058,15 @@ document.addEventListener('click',e=>{
   if(b.id==='next'){if(S.cur<today())S.cur=addDays(S.cur,1);render();return}
   if(b.id==='addFood'){openSheet();return}
   if(b.id==='closeSheet'){$('sheet').close();return}
+  if(b.id==='scanOpen'||b.id==='scanOpen2'){openScan();return}
+  if(b.id==='bcClose'){$('bc').close();return}
+  if(b.id==='bcCam'){startCam();return}
+  if(b.id==='bcFind'){lookup($('bc-code').value);return}
+  if(b.id==='bcEdit'){showForm(S.bcItem);return}
+  if(b.id==='bfSave'){saveForm();return}
+  if(b.id==='bcLog'){const id=b.dataset.id;$('bc').close();if(!$('sheet').open)openSheet();S.pick=id;S.pq=1;S.pad={};S.pu='n';S.psh=1;S.more=false;const pf=food(id);S.pgv=pf?gramsOf(pf):100;$('q').value='';S.cat='C';renderSheet();const r=$('flist').querySelector('[aria-expanded="true"]');if(r&&r.scrollIntoView)r.scrollIntoView({block:'start'});return}
+  if(ds.hab){const x=day(S.cur),h={...(x.hab||{})};if(ds.hab==='w+'||ds.hab==='w-'){h.w=Math.max(0,Math.min(20,num0(h.w)+(ds.hab==='w+'?1:-1)))}else h[ds.hab]=h[ds.hab]?0:1;x.hab=cleanHab(h);persist();return}
+  if(ds.kid){const[k,dv]=ds.kid.split(':'),x=day(S.cur),o={...(x.kid||{})};o[k]=Math.max(0,Math.min(10,num0(o[k])+Number(dv)));x.kid=cleanKid(o);S.kidOpen=true;persist();return}
   if(ds.addm){openSheet(ds.addm);return}
   if(ds.qd){openQd(ds.qd);return}
   if(ds.qn){S.qd.n=Math.max(0.5,S.qd.n+Number(ds.qn));qdDraw();return}
@@ -1077,6 +1138,8 @@ $('nf-like').addEventListener('change',()=>{const v=$('nf-like').value;let s,k,p
 for(const id of ['ed-k','ed-p','ed-g'])$(id).addEventListener('input',()=>edDraw(true));
 $('edAdds').addEventListener('input',e=>{const k=e.target.dataset.eadg;if(!k)return;setG(S.edit.ad,k,e.target.value);e.target.closest('.ad').classList.toggle('on',!!S.edit.ad[k]);edDraw(true)});
 $('ed-sh').addEventListener('change',()=>edDraw(true));
+$('bc').addEventListener('close',stopCam);
+$('bc-code').addEventListener('keydown',e=>{if(e.key==='Enter')lookup($('bc-code').value)});
 $('flist').addEventListener('input',e=>{const gk=e.target.dataset.padg;if(gk){setG(S.pad,gk,e.target.value);e.target.closest('.ad').classList.toggle('on',!!S.pad[gk]);const f=food(S.pick);if(f)pickPreview(f);return}if(e.target.id==='pg')S.pgv=e.target.value;else if(e.target.id==='pml'){S.pml=e.target.value;S.pv=''}else return;const f=food(S.pick);if(f)pickPreview(f)});
 function vMl(){if($('v-how').value==='dim'){const D=num($('v-top').value,0),d=num($('v-bot').value,0)||D,h=num($('v-h').value,0);return Math.round(Math.PI*h/12*(D*D+D*d+d*d))}return num($('v-ml').value,0)}
 function vHow(){const dim=$('v-how').value==='dim';$('vDim').hidden=!dim;$('vMl').hidden=dim;$('vCalc').textContent=dim?(vMl()>0?'≈ '+fmt(vMl())+' ml when full. A rounded bowl can be 10 to 15% less.':'For a straight cup, put the same width for top and bottom.'):'Water fill: fill the vessel with water and pour it into a bottle whose ml you know, or weigh the water (1 ml = 1 g).'}
@@ -1085,12 +1148,400 @@ $('impFile').addEventListener('change',async e=>{const f=e.target.files[0];e.tar
 $('actType').innerHTML=ACTS.map(a=>'<option value="'+a[0]+'">'+a[1]+(a[2]?' (MET '+a[2]+')':'')+'</option>').join('');
 $('actType').addEventListener('change',()=>{$('metBox').hidden=$('actType').value!=='other'});
 if(window.ResizeObserver)new ResizeObserver(()=>{if(S.tab==='history')drawW()}).observe($('wchart'));
+
+/* ---------- nutrients, habits, son's calcium ---------- */
+const NUT={};for(const l of `kd|15|0.6|0.8|0
+kdno|15|0.6|0.8|0
+kdonion|20|0.7|1.2|0
+kdghee|15|0.6|0.8|25
+kdp|40|1.5|1.8|5
+roast|18|0.8|1|0
+masaladosa|40|1.8|3.5|10
+gheeroast|20|0.8|1|60
+setdosa|35|1.5|2|0
+ravadosa|20|0.8|1|0
+onionravadosa|30|1|1.5|0
+ragid|90|1|2|0
+wheatd|15|1.2|2|0
+kambud|15|2|2|5
+eggdosa|40|1.4|0.8|80
+uthplain|30|1|1.5|0
+uthappam|40|1.2|2|5
+uthtomato|35|1.2|2|30
+uthpodi|60|2|2.5|5
+adai|45|2|3|5
+adaionion|50|2.1|3.5|5
+pesa|40|2|3|10
+appam|10|0.4|0.6|0
+idli|12|0.5|0.6|0
+miniidli|3|0.1|0.15|0
+gheepodiidli|30|1|1.2|25
+ragii|60|0.6|1.2|0
+wri|10|0.8|1.2|0
+ravai|15|0.5|0.6|0
+oatsi|12|0.8|1.2|0
+milleti|12|1|1.5|0
+sambaridli|80|2.5|4|60
+idiy|4|0.2|0.3|0
+puttur|20|0.8|2.5|0
+puttug|150|2|4|0
+kozh|8|0.3|0.5|0
+paniyaram|30|1.2|1.5|0
+upma|30|1.2|2.5|20
+wupma|30|2|5|20
+semiya|20|1|2|20
+poha|20|3|2|20
+kichadi|35|1.3|3|60
+pongal|40|1.5|2.5|40
+chapathi|10|1|2|0
+phulka|8|0.8|1.8|0
+poori|6|0.5|0.8|0
+poorimasala|30|1.8|3|5
+parotta|15|1|1|0
+kothu|60|2.5|3|60
+chilliparotta|50|2|3|40
+aloo|25|1.8|3.5|5
+kali|250|3|4|0
+kambukoozh|20|3|2.5|5
+ragikoozh|180|2|2.5|0
+kanji|10|0.3|0.3|0
+oatsmilk|230|1.6|4|80
+pzh|10|0.4|0.5|0
+pz|20|0.8|1|0
+pzhb|70|0.4|0.5|5
+pzb|140|0.8|1|10
+pzhc|110|0.5|0.5|20
+pzc|200|0.9|1|35
+rice|15|0.4|0.6|0
+redrice|20|0.9|3|0
+millet|20|2.5|3|0
+curdrice|150|0.6|0.8|35
+lemon|20|0.8|1|5
+puli|30|1.5|2|5
+tomato|25|1|1.5|40
+coconutrice|20|1|3|0
+sambarrice|60|2.2|4|60
+rasamrice|25|0.8|1|15
+mintrice|30|1.5|1.5|30
+gheerice|15|0.5|0.6|80
+jeera|20|1|1|30
+pulao|30|1.2|2.5|80
+kuska|25|1|1|40
+vegbiryani|60|2|4|100
+chickenbiryani|50|2.5|2|60
+muttonbiryani|50|3.5|2|60
+friedrice|40|1.5|3|80
+meals|250|5|9|250
+minimeals|170|3.5|6|150
+sambar|60|1.8|4|60
+rasam|25|0.6|0.8|20
+dal|50|2.6|4|10
+dalfry|50|2.5|4|15
+poriyal|60|1.2|4|150
+keerai|200|3.5|4|400
+keeraimasiyal|180|3|3.5|450
+kootu|60|2|4|60
+kuzh|30|1|1.5|20
+morkuzh|150|0.8|1.5|40
+avial|70|1.2|4|60
+usili|80|3|6|80
+kurma|50|1.2|4|100
+stew|40|1|3|150
+potatocurry|20|1.2|3|5
+potatofry|15|1|3|5
+mixveg|50|1.2|4|200
+pachadi|100|0.2|0.5|20
+chana|80|4|8|10
+rajma|80|3.5|9|5
+mushroom|20|1.2|2.5|10
+pbm|300|1.5|2|150
+kadaipaneer|320|1.8|3|120
+palakpaneer|350|3|3.5|500
+dalmakhani|90|3|6|60
+chickencurry|30|1.5|1.5|40
+fishcurry|60|1.2|1|40
+eggcurry|70|2|1|180
+muttoncurry|30|3|1.5|20
+cchut|10|0.6|2|0
+tchut|8|0.3|0.6|20
+pchut|20|0.8|1.5|0
+ochut|10|0.3|0.6|0
+thuvaiyal|30|1.2|1.5|10
+podi|30|1.2|1.5|5
+appr|10|0.8|0.8|0
+appf|10|0.8|0.8|0
+vadam|5|0.2|0.3|0
+pickle|5|0.2|0.2|5
+oil|0|0|0|0
+ghee|0|0|0|30
+butter|1|0|0|35
+coconut|1|0.2|0.9|0
+jaggery|5|0.6|0|0
+honey|0|0|0|0
+ketchup|3|0.1|0|5
+vadai|20|1.2|2|0
+masalavadai|30|1.5|3|5
+sambarvadai|60|2.5|4|50
+thayirvadai|130|1.2|2|30
+keeraivadai|60|1.8|2.5|150
+bonda|10|0.6|1.5|0
+mysorebonda|20|0.6|0.6|10
+bajji|8|0.4|1|5
+pakoda|30|1.6|2|5
+samosa|20|1.5|2.5|5
+puffs|15|1|1.2|30
+cutlet|25|1|2|80
+vadapav|30|2|3|10
+panipuri|20|1.5|2.5|5
+bhelpuri|30|2|3|20
+masalapuri|50|2.5|4|30
+murukku|10|0.6|0.8|0
+mixture|30|2|3|5
+thattai|8|0.4|0.6|0
+seedai|5|0.2|0.3|0
+ribbon|15|1|1.5|0
+boondi|15|1|1.5|0
+bananachips|3|0.3|2|5
+chips|5|0.4|1|0
+masalapeanut|20|1|2.5|0
+popcorn|3|0.9|4|5
+corn|5|0.7|3|15
+makhana|12|0.3|2|0
+sakkarai|40|2.5|1.5|40
+semiyapayasam|200|0.6|0.6|80
+paalpayasam|230|0.3|0.3|90
+paruppupayasam|80|2|3|20
+kesari|20|0.6|0.4|60
+halwa|50|0.8|1.5|300
+gulab|60|0.3|0.2|30
+rasgulla|70|0.2|0|20
+rasmalai|180|0.3|0.1|50
+jalebi|10|0.3|0.2|5
+jangiri|15|0.5|0.6|5
+mysorepak|20|0.6|0.8|80
+laddu|20|0.8|0.8|20
+ravaladdu|15|0.4|0.4|30
+besanladdu|20|1|1.3|40
+adhirasam|10|0.8|0.5|5
+sweetkoz|10|0.4|1|0
+sweetpaniyaram|30|1|1|10
+poli|20|1.2|2|30
+kajukatli|5|0.6|0.3|0
+barfi|90|0.3|0|50
+chikki|20|0.8|1.5|0
+ellu|180|2.5|2|0
+icecream|80|0.1|0.3|70
+kulfi|150|0.2|0|80
+chocsmall|25|0.3|0.4|5
+chocbar|75|1|1.4|20
+darkchoc|15|2.3|2|0
+darksq|4|0.6|0.5|0
+milksq|11|0.1|0.2|2
+candy|5|0|0|0
+gems|20|0.3|0.4|5
+cake|40|1.2|0.6|60
+teah|100|0.1|0|40
+tean|100|0.1|0|40
+teaf|100|0.1|0|40
+coffee|120|0.1|0|45
+coffeen|120|0.1|0|45
+coffeef|120|0.1|0|45
+instcoffee|110|0.1|0|40
+black|3|0.1|0|0
+sukku|10|0.5|0|0
+milk|240|0.1|0|90
+milks|240|0.1|0|90
+milkfull|240|0.1|0|110
+healthdrink|320|3|0.5|200
+ragimalt|300|1|1.5|80
+ragimaltw|90|1|1.5|0
+badammilk|250|0.6|0.8|90
+rosemilk|230|0.1|0|80
+soymilk|60|1|1|0
+curd|180|0.2|0|40
+curdfull|180|0.2|0|80
+hungcurd|110|0.1|0|30
+mor|100|0.1|0|15
+lassi|250|0.2|0|80
+milkshake|260|0.6|1|100
+falooda|250|0.6|1|100
+lime|5|0.1|0.1|0
+limenosugar|5|0.1|0.1|0
+cane|20|0.6|0|0
+orangejuice|20|0.4|0.4|20
+mosambi|25|0.4|0.4|10
+mangojuice|5|0.1|0.2|20
+wmjuice|15|0.5|0.5|60
+pomjuice|20|0.2|0.2|0
+tender|50|0.6|2.5|0
+cola|5|0.1|0|0
+cheese|120|0.1|0|50
+sugar|0|0|0|0
+schana|90|5|10|5
+spayaru|60|3|8|10
+skara|50|4|7|5
+speanut|40|2|4|0
+mochai|60|3.5|8|5
+kollu|180|5|6|10
+sprouts|15|1|2|2
+peanut|20|1.2|2.2|0
+pottu|30|1.2|3|0
+almonds|30|0.5|1.5|0
+cashew|8|1|0.5|0
+walnut|10|0.3|0.7|0
+seeds|25|0.6|3|0
+pbutter|8|0.3|1.4|0
+paneer|480|0.3|0|200
+tofu|200|2.5|0.5|0
+soya|80|4|4|0
+soyacurry|100|5|5|40
+whey|120|0.5|0|0
+eggb|25|0.9|0|80
+omelette|30|1|0|90
+chickengrill|15|1|0|15
+chicken65|20|1.3|0.5|20
+fishfry|40|1|0.3|30
+bread|30|0.9|0.7|0
+brownbread|25|1|2|0
+toast|60|1.8|1.4|70
+breadjam|60|1.8|1.6|0
+bun|40|1.2|1.2|20
+rusk|8|0.3|0.3|0
+marie|5|0.2|0.2|0
+glucose|5|0.3|0.1|0
+cream|5|0.5|0.3|0
+cookie|5|0.2|0.2|0
+digestive|5|0.3|0.5|0
+maggi|20|2.5|2|10
+cornflakes|260|4|1|200
+cornflakesdry|3|3.5|0.9|150
+muesli|280|4|5|150
+mueslidry|30|3|3|50
+oatswater|20|1.8|4|0
+sandwich|50|2|3|100
+burger|80|2.5|3|50
+pizza|150|1.5|2|60
+fries|15|1|4|0
+pasta|60|2.5|4|60
+proteinbar|150|2|5|0
+naan|40|2|2|0
+butternaan|40|2|2|60
+kulcha|40|2|2|0
+chole|120|6|10|20
+pavbhaji|90|3|6|100
+noodles|40|2|3|80
+gobi|40|1.2|3|10
+sweetp|30|0.6|3|700
+karunai|30|0.6|4|10
+karunaifry|40|1|5|10
+tapioca|30|0.4|1.8|5
+potato|5|0.3|2|0
+vazhakkai|10|0.8|3|30
+carrot|20|0.2|2|500
+cucumber|20|0.4|1.5|15
+salad|40|0.8|3|150
+cornboiled|5|0.6|3|10
+peas|20|1.2|4|30
+guava|20|0.3|5|30
+banana|6|0.3|3|4
+poovan|5|0.2|2|3
+nendran|8|0.6|3|40
+sapota|20|0.8|5|10
+custard|25|0.6|4|0
+papaya|30|0.3|2.5|70
+orange|50|0.1|3|15
+apple|10|0.2|4.5|5
+pomeg|8|0.3|3.5|0
+wmelon|10|0.4|0.6|40
+muskmelon|15|0.3|1.4|260
+mango|18|0.3|2.6|90
+grapes|15|0.5|1.4|5
+jackfruit|20|0.4|1.5|5
+pineapple|20|0.5|2.3|5
+pear|15|0.3|5.5|2
+jamun|10|0.2|0.6|5
+amla|10|0.2|1.5|5
+dates|10|0.2|1.3|0
+raisins|5|0.2|0.4|0
+fig|60|0.8|3|0`.split('\n')){const a=l.split('|');NUT[a[0]]=a.slice(1).map(Number)}
+/* calcium mg, iron mg, fibre g, vitamin A µg in one unit of each extra */
+const ADDN={cchut:[10,.6,2,0],tchut:[8,.3,.6,20],mchut:[15,.8,1,60],pchut:[20,.8,1.5,0],sambar:[48,1.4,3,50],podi:[30,1.2,1.5,5],oil:[0,0,0,0],ghee:[0,0,0,30],butter:[1,0,0,35],onion:[10,.1,.8,0],curd:[145,.1,0,30],mor:[100,.1,0,15],pickle:[5,.2,.2,5],rasam:[20,.5,.6,15],kuzh:[30,1,1.5,20],poriyal:[45,.9,3,110],dal:[30,1.5,2.5,5],appr:[10,.8,.8,0],appf:[10,.8,.8,0],kurma:[25,.6,2,50],masala:[10,.6,1.5,3],raita:[100,.2,.5,20],cocmilk:[10,1,.5,0],coco:[1,.2,.9,0],sugar:[0,0,0,0],jaggery:[5,.6,0,0],honey:[0,0,0,0],banana:[5,.2,2.2,3],ketchup:[3,.1,0,5],jam:[2,.1,.2,0],chutney:[10,.6,2,0]};
+const NK=[['ca','Calcium','mg',1000],['fe','Iron','mg',19],['fib','Fibre','g',30],['va','Vitamin A','µg',1000]];
+const H100=['k','p','su','fa','sf','sa','fi','ca','fe'];
+function nutOf(f){if(!f)return null;if(f.custom){if(f.bc&&f.h){const g=num0(f.g)||num0(f.sv)||100,h=f.h;return[num0(h.ca)*g/100,num0(h.fe)*g/100,num0(h.fi)*g/100,0]}if(['ca','fe','fib','va'].some(q=>f[q]!==undefined))return[num0(f.ca),num0(f.fe),num0(f.fib),num0(f.va)];return null}return NUT[f.id]||null}
+function entN(e){const n=nutOf(food(e.fid));if(!n)return null;const o=[0,0,0,0];for(let i=0;i<4;i++)o[i]=n[i]*e.q;for(const x in (e.ad||{})){const a=ADDN[x];if(a)for(let i=0;i<4;i++)o[i]+=a[i]*num0(e.ad[x])}const s=shr(e);return o.map(v=>v*s)}
+function dayN(d){const x=S.days[d],v={ca:0,fe:0,fib:0,va:0},by=[];let miss=0;if(x)for(const e of x.food){const n=entN(e);if(!n){miss++;continue}v.ca+=n[0];v.fe+=n[1];v.fib+=n[2];v.va+=n[3];by.push([e,n])}return{v,miss,by}}
+function nutLine(f){const n=nutOf(f);if(!n)return'';return '<div class="muted" style="font-size:12.5px">Per '+esc(f.s)+': calcium '+fmt(n[0])+' mg · iron '+r1(n[1])+' mg · fibre '+r1(n[2])+' g'+(n[3]>=20?' · vitamin A '+fmt(n[3])+' µg':'')+' (estimate)</div>'}
+function cleanHab(h){const o={};if(h&&typeof h==='object'){for(const q of ['k','f','s'])if(num0(h[q])>0)o[q]=1;const w=Math.min(20,Math.round(num0(h.w)));if(w>0)o.w=w}return o}
+const KIDCA=[['milk','Milk, 1 glass (200 ml)',240],['curd','Curd, ½ cup',110],['ragi','Ragi dosai, kali or malt',100],['paneer','Paneer, 30 g',145],['cheese','Cheese slice',120],['ellu','Ellu urundai',180],['keerai','Keerai, ½ cup',100],['sundal','Sundal, ½ cup',40]];
+const KID_T=600;
+function cleanKid(k){const o={};if(k&&typeof k==='object')for(const [q] of KIDCA){const n=Math.min(10,Math.round(num0(k[q])*2)/2);if(n>0)o[q]=n}return o}
+const kidCa=d=>{const k=(S.days[d]&&S.days[d].kid)||{};return KIDCA.reduce((a,[q,,c])=>a+num0(k[q])*c,0)};
+const RX={k:/keerai|spinach|palak|greens|murungai/i,f:null,s:/sundal|sprout|kollu/i};
+function habAuto(d){const x=S.days[d],o={k:0,f:0,s:0};if(!x)return o;for(const e of x.food){const n=e.n||'',f=food(e.fid);if(RX.k.test(n))o.k=1;if(f&&f.c==='F')o.f=1;if(RX.s.test(n))o.s=1;if(e.ad&&e.ad.banana)o.f=1}return o}
+function habOf(d){const m=(S.days[d]&&S.days[d].hab)||{},a=habAuto(d);return{k:m.k||a.k,f:m.f||a.f,s:m.s||a.s,w:num0(m.w),auto:a,man:m}}
+function renderNut(d){const nu=dayN(d),hb=habOf(d),x=S.days[d],kc=kidCa(d),kid=(x&&x.kid)||{};
+ const bars=NK.map(([q,nm,u,t])=>{const v=nu.v[q];return '<div class="nrow"><span>'+nm+'</span><div class="bar"><i style="width:'+Math.min(100,v/t*100)+'%"></i></div><span class="v">'+(q==='fe'||q==='fib'?r1(v):fmt(v))+' <small>/ '+fmt(t)+' '+u+'</small></span></div>'}).join('');
+ const hab=(q,lbl)=>'<button class="sm" data-hab="'+q+'" aria-pressed="'+!!hb[q]+'">'+(hb[q]?'✓ ':'')+lbl+(hb.auto[q]&&!hb.man[q]?' <span style="font-weight:400;font-size:11.5px">(from log)</span>':'')+'</button>';
+ $('nutCard').innerHTML='<h3>Today\'s nutrients and habits</h3>'+bars+
+  '<p class="muted" style="margin:4px 0 8px;font-size:12px">Estimates from typical recipes; targets for an adult man (ICMR-NIN 2020; fibre is a common guide).'+(nu.miss?' '+nu.miss+' item'+(nu.miss>1?'s':'')+' without data (quick adds or your own foods) are not counted.':'')+'</p>'+
+  '<div class="habs">'+hab('k','Keerai')+hab('f','Fruit')+hab('s','Sundal')+'<span class="wat"><span class="muted">Water</span><button class="ic" data-hab="w-" aria-label="One glass less">−</button><b>'+(hb.w||0)+'</b><button class="ic" data-hab="w+" aria-label="One glass more">+</button><span class="muted">glasses</span></span></div>'+
+  '<details class="kid"'+(S.kidOpen?' open':'')+'><summary>Son\'s calcium: '+fmt(kc)+' of '+KID_T+' mg</summary><div class="adds">'+KIDCA.map(([q,lbl,c])=>'<div class="ad'+(kid[q]?' on':'')+'"><span class="an">'+lbl+' <small>'+c+' mg</small></span><button class="ic" data-kid="'+q+':-1" aria-label="Less '+lbl+'">−</button><b>'+qtxt(num0(kid[q]))+'</b><button class="ic" data-kid="'+q+':1" aria-label="More '+lbl+'">+</button></div>').join('')+'</div><p class="muted" style="margin:6px 0 0;font-size:12px">About 600 mg a day is a common guide for a 7-year-old. Values are estimates.</p></details>'}
+function habKpis(rows){const n=rows.length,c=q=>rows.filter(r=>habOf(r.d)[q]).length,fin=rows.filter(r=>r.n&&r.d<today()),ca=fin.length?fin.reduce((a,r)=>a+dayN(r.d).v.ca,0)/fin.length:0;return[['Keerai days',c('k')+' of '+n],['Fruit days',c('f')+' of '+n],['Sundal days',c('s')+' of '+n],['Avg calcium',fin.length?fmt(ca)+' mg':'–']]}
+
+/* ---------- packet scan (Open Food Facts) ---------- */
+const LIM={sugarA:[50,'WHO: under 50 g free sugar a day for an adult, better under 25 g'],sugarC:[25,'American Heart Association: under 25 g added sugar a day for a child'],salt:[5,'WHO: under 5 g salt a day for an adult']};
+let camStream=null,camT=null;
+function openScan(){S.bcItem=null;$('bcOut').innerHTML='';$('bcForm').hidden=true;$('bc-code').value='';$('bcMsg').textContent='Only the barcode number is sent to Open Food Facts, a free public food database. Nothing else leaves your phone.';$('bcCam').hidden=!('BarcodeDetector' in window&&navigator.mediaDevices);if($('bcCam').hidden)$('bcMsg').textContent='Camera scan works in Chrome on Android. Here, type the number under the barcode. Only that number is sent to Open Food Facts.';$('bc').showModal()}
+function stopCam(){clearInterval(camT);camT=null;if(camStream){for(const t of camStream.getTracks())t.stop();camStream=null}const v=$('bcVideo');v.hidden=true;try{v.srcObject=null}catch(e){}}
+async function startCam(){try{const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']});camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=$('bcVideo');v.srcObject=camStream;v.hidden=false;await v.play();$('bcMsg').textContent='Point the camera at the barcode.';
+  camT=setInterval(async()=>{try{const r=await det.detect(v);if(r&&r.length){const c=r[0].rawValue;stopCam();$('bc-code').value=c;lookup(c)}}catch(e){}},300)}
+ catch(e){stopCam();$('bcMsg').textContent=e&&e.name==='NotAllowedError'?'Camera permission was not given. Type the number under the barcode instead.':'The camera could not start here. Type the number under the barcode instead.'}}
+const codeOk=c=>/^\d{6,14}$/.test(c);
+async function lookup(raw){const c=String(raw||'').replace(/\D/g,'');if(!codeOk(c)){$('bcMsg').textContent='Type the 8 to 14 digit number under the barcode.';return}
+ const mine=S.custom.find(x=>x.bc===c);if(mine){showItem(food(mine.id),'saved');return}
+ $('bcMsg').textContent='Looking up '+c+'…';$('bcOut').innerHTML='';$('bcForm').hidden=true;
+ try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+c+'.json?fields=code,product_name,product_name_en,brands,quantity,serving_size,serving_quantity,nutriments',{cache:'no-store'});
+  if(r.status===404){notFound(c);return}if(!r.ok)throw new Error('http '+r.status);const j=await r.json();if(!j||j.status!==1||!j.product){notFound(c);return}
+  const it=fromOff(c,j.product);showItem(it,'off')}
+ catch(e){$('bcMsg').textContent='Could not reach Open Food Facts just now. You can enter the values from the label below.';S.bcItem={bc:c,n:'',h:{},src:'label'};showForm(S.bcItem)}}
+function notFound(c){$('bcMsg').textContent='This packet is not in Open Food Facts yet. Enter the values from the label once, and it will be remembered on this phone and your PC.';S.bcItem={bc:c,n:'',h:{},src:'label'};showForm(S.bcItem)}
+const nv=(o,k)=>{const v=o&&o[k];return v===undefined||v===null||v===''||!isFinite(Number(v))?null:Number(v)};
+function fromOff(c,p){const n=p.nutriments||{};let k=nv(n,'energy-kcal_100g');if(k===null&&nv(n,'energy_100g')!==null)k=nv(n,'energy_100g')/4.184;let sa=nv(n,'salt_100g');if(sa===null&&nv(n,'sodium_100g')!==null)sa=nv(n,'sodium_100g')*2.5;
+ const g2m=v=>v===null?null:v*1000;const h={k,p:nv(n,'proteins_100g'),su:nv(n,'sugars_100g'),fa:nv(n,'fat_100g'),sf:nv(n,'saturated-fat_100g'),sa,fi:nv(n,'fiber_100g'),ca:g2m(nv(n,'calcium_100g')),fe:g2m(nv(n,'iron_100g'))};
+ const ss=String(p.serving_size||''),pcm=ss.match(/(\d+(?:\.\d+)?)\s*(?:biscuits?|pieces?|pcs|cookies?|wafers?|nos|bars?|sticks?|slices?|candies|toffees?)/i);
+ return{bc:c,n:txt((p.product_name||p.product_name_en||'Packet '+c)+(p.brands?' ('+String(p.brands).split(',')[0].trim()+')':''),60),sv:nv(p,'serving_quantity'),pc:pcm?Number(pcm[1]):null,servTxt:ss,qty:String(p.quantity||''),h,src:'off'}}
+const f1=v=>v===null||v===undefined?'–':r1(v);
+function perServ(it){const sv=num0(it.sv);return sv>0?sv:null}
+function packHtml(it,short){const h=it.h||{},sv=perServ(it),pc=num0(it.pc),at=v=>v===null||v===undefined||!sv?null:v*sv/100;
+ const rows=[['Energy','kcal',h.k],['Protein','g',h.p],['Sugar','g',h.su],['Fat','g',h.fa],['Saturated fat','g',h.sf],['Salt','g',h.sa],['Fibre','g',h.fi]];
+ const miss=rows.filter(r=>r[2]===null||r[2]===undefined).map(r=>r[0].toLowerCase());
+ const serv=sv?'One serving on the pack: '+fmt(sv)+' g'+(pc?' = '+pc+' piece'+(pc>1?'s':''):'')+'.':'The pack serving size is not known.'+(short?'':' Add it with "Correct values" below.');
+ const su=at(h.su),sa=at(h.sa);
+ const share=[];if(su!==null){share.push('Sugar in one serving: '+r1(su)+' g. That is '+Math.round(su/LIM.sugarA[0]*100)+'% of an adult\'s day ('+LIM.sugarA[1]+') and '+Math.round(su/LIM.sugarC[0]*100)+'% of a child\'s day ('+LIM.sugarC[1]+'). The pack shows total sugar, which can include milk or fruit sugar.')}
+ if(sa!==null)share.push('Salt in one serving: '+r1(sa)+' g, '+Math.round(sa/LIM.salt[0]*100)+'% of an adult\'s day ('+LIM.salt[1]+').');
+ if(short)return '<div class="basenote"><b>'+esc(serv)+'</b>'+(su!==null?' Sugar '+r1(su)+' g':'')+(sa!==null?' · salt '+r1(sa)+' g':'')+(sv&&h.k!=null?' · '+fmt(h.k*sv/100)+' kcal':'')+' per serving.'+(miss.length?' Not known: '+esc(miss.join(', '))+'.':'')+'</div>';
+ return '<div class="card" style="margin:8px 0 0;background:var(--soft)"><b>'+esc(it.n||'Packet')+'</b>'+(it.qty?' <span class="muted">'+esc(it.qty)+'</span>':'')+
+  '<p style="margin:6px 0">'+esc(serv)+(it.servTxt&&sv?' <span class="muted">(pack says "'+esc(it.servTxt)+'")</span>':'')+'</p>'+
+  '<table class="facts"><tr><th></th><th class="n">Per serving</th><th class="n">Per 100 g</th></tr>'+rows.map(r=>'<tr><td>'+r[0]+'</td><td class="n">'+(at(r[2])===null?'–':(r[1]==='kcal'?fmt(at(r[2])):r1(at(r[2]))))+' '+r[1]+'</td><td class="n">'+(r[2]===null||r[2]===undefined?'–':(r[1]==='kcal'?fmt(r[2]):r1(r[2])))+' '+r[1]+'</td></tr>').join('')+'</table>'+
+  (share.length?'<p class="muted" style="margin:6px 0 0;font-size:12.5px">'+share.map(esc).join('<br>')+'</p>':'')+
+  (miss.length?'<p class="warn" style="margin:6px 0 0">Not known for this packet: '+esc(miss.join(', '))+'. Check the label before relying on it.</p>':'')+
+  '<p class="muted" style="margin:6px 0 0;font-size:12px">'+(it.src==='off'?'From Open Food Facts, filled in by volunteers. The label on your packet is the final word.':'From the label values you entered.')+'</p></div>'}
+function showItem(it,how){S.bcItem=it;$('bcForm').hidden=true;$('bcMsg').textContent=how==='saved'?'You saved this packet before.':'Found in Open Food Facts.';
+ const ok=it.h&&it.h.k!==null&&it.h.k!==undefined;
+ $('bcOut').innerHTML=packHtml(it,false)+'<div class="line" style="margin-top:8px">'+(ok?'<button class="pri" id="bcLog" data-id="'+esc(how==='saved'?it.id:saveItem(it))+'">Log it</button>':'')+'<button id="bcEdit">Correct values</button></div>'+(ok?'':'<p class="warn">The kcal is missing, so it cannot be logged yet. Tap Correct values and copy them from the label.</p>')}
+function saveItem(it){const id='b_'+it.bc,pc=num0(it.pc),sv=num0(it.sv),h=it.h||{};const per=Math.round((pc&&sv?sv/pc:sv||100)*10)/10;const c=cleanCustom({id,n:it.n||'Packet '+it.bc,s:pc&&sv?'1 piece ('+r1(per)+' g)':sv?'1 serving ('+r1(sv)+' g)':'100 g',k:num0(h.k)*per/100,p:num0(h.p)*per/100,g:per,bc:it.bc,pc,sv,src:it.src,h});
+ const i=S.custom.findIndex(x=>x.id===id);if(i>=0)S.custom[i]=c;else S.custom.push(c);persist();return id}
+function showForm(it){it=it||S.bcItem||{h:{}};const h=it.h||{},set=(i,v)=>{$(i).value=v===null||v===undefined?'':r1(v)};$('bcForm').hidden=false;$('bf-n').value=it.n||'';set('bf-sv',it.sv);set('bf-pc',it.pc);set('bf-k',h.k);set('bf-p',h.p);set('bf-su',h.su);set('bf-fa',h.fa);set('bf-sf',h.sf);$('bf-na').value=h.sa===null||h.sa===undefined?'':Math.round(h.sa/2.5*1000);set('bf-fi',h.fi);set('bf-ca',h.ca);set('bf-fe',h.fe)}
+function saveForm(){const it=S.bcItem;if(!it||!it.bc)return;const g=i=>{const v=$(i).value.trim();return v===''||!isFinite(Number(v))?null:Number(v)};const n=$('bf-n').value.trim(),k=g('bf-k');if(!n||k===null){toast('Enter at least the name and kcal per 100 g');return}
+ const na=g('bf-na');const nit={bc:it.bc,n,sv:g('bf-sv'),pc:g('bf-pc'),h:{k,p:g('bf-p'),su:g('bf-su'),fa:g('bf-fa'),sf:g('bf-sf'),sa:na===null?null:na*2.5/1000,fi:g('bf-fi'),ca:g('bf-ca'),fe:g('bf-fe')},src:'label'};const id=saveItem(nit);toast('Saved '+n);showItem(food(id),'saved')}
+function overServing(f,q){if(!f||!f.bc)return'';const sv=num0(f.sv),g=num0(f.g);if(!sv||!g)return'';const eat=q*g*(S.psh||1);if(eat<=sv*1.01)return'';const h=f.h||{};return 'This is more than one serving on the pack ('+fmt(sv)+' g'+(f.pc?', '+f.pc+' pieces':'')+'). You would eat about '+fmt(eat)+' g'+(h.su!=null?', with '+r1(h.su*eat/100)+' g sugar':'')+'.'}
 /* ---------- sync through a private GitHub repo ---------- */
 const SKEY='ffl.sync',TKEY='ffl.token';
 function cleanNumMap(m){const o={};if(m&&typeof m==='object')for(const k in m){const v=num0(m[k]);if(v>0)o[txt(k,90)]=v}return o}
-function flatState(){const o={};for(const d in S.days){const x=S.days[d];for(const f of x.food)o['f:'+f.id]={...f,d};for(const a of x.act)o['a:'+a.id]={...a,d};if(x.steps)o['s:'+d]=x.steps;if(x.weight)o['w:'+d]=x.weight}
+function flatState(){const o={};for(const d in S.days){const x=S.days[d];for(const f of x.food)o['f:'+f.id]={...f,d};for(const a of x.act)o['a:'+a.id]={...a,d};if(x.steps)o['s:'+d]=x.steps;if(x.weight)o['w:'+d]=x.weight;if(x.hab&&Object.keys(x.hab).length)o['h:'+d]=x.hab;if(x.kid&&Object.keys(x.kid).length)o['k:'+d]=x.kid}
  for(const c of S.custom)o['c:'+c.id]=c;for(const v of S.vessels)o['v:'+v.id]=v;for(const id in S.over)o['o:'+id]=S.over[id];o.set=S.set;return o}
-function flatDoc(doc){const o={};const days=(doc&&doc.days)||{};for(const d in days){if(!/^\d{4}-\d\d-\d\d$/.test(d))continue;const x=days[d]||{};for(const f of x.food||[])if(f&&f.id)o['f:'+f.id]={...cleanFood(f),d};for(const a of x.act||[])if(a&&a.id)o['a:'+a.id]={...cleanAct(a),d};if(num0(x.steps))o['s:'+d]=num0(x.steps);if(num0(x.weight))o['w:'+d]=num0(x.weight)}
+function flatDoc(doc){const o={};const days=(doc&&doc.days)||{};for(const d in days){if(!/^\d{4}-\d\d-\d\d$/.test(d))continue;const x=days[d]||{};for(const f of x.food||[])if(f&&f.id)o['f:'+f.id]={...cleanFood(f),d};for(const a of x.act||[])if(a&&a.id)o['a:'+a.id]={...cleanAct(a),d};if(num0(x.steps))o['s:'+d]=num0(x.steps);if(num0(x.weight))o['w:'+d]=num0(x.weight);const hb=cleanHab(x.hab),kd=cleanKid(x.kid);if(Object.keys(hb).length)o['h:'+d]=hb;if(Object.keys(kd).length)o['k:'+d]=kd}
  for(const c of (doc&&doc.custom)||[])if(c&&c.id)o['c:'+c.id]=cleanCustom(c);for(const v of (doc&&doc.vessels)||[])if(v&&v.id&&num0(v.ml)>0)o['v:'+v.id]=cleanVes(v);const ov=cleanOver(doc&&doc.over);for(const id in ov)o['o:'+id]=ov[id];if(doc&&doc.set&&typeof doc.set==='object')o.set={...DEF,...doc.set};return o}
 function idxOf(fl){const o={};for(const k in fl)o[k]=JSON.stringify(fl[k]);return o}
 function stamp(){const now=Date.now(),ix=idxOf(flatState());for(const k in ix)if(S.idx[k]!==ix[k]){S.ts[k]=now;delete S.del[k]}for(const k in S.idx)if(!(k in ix)){S.del[k]=now;delete S.ts[k]}S.idx=ix}
@@ -1103,7 +1554,7 @@ function applyFlat(m){const days={};const dd=d=>days[d]||(days[d]={date:d,food:[
  for(const k in m.f){const v=m.f[k],i=k.indexOf(':'),kind=k.slice(0,i),id=k.slice(i+1);
   if(kind==='f'){const{d,...f}=v;if(/^\d{4}-\d\d-\d\d$/.test(d||''))dd(d).food.push(cleanFood(f))}
   else if(kind==='a'){const{d,...a}=v;if(/^\d{4}-\d\d-\d\d$/.test(d||''))dd(d).act.push(cleanAct(a))}
-  else if(kind==='s')dd(id).steps=num0(v);else if(kind==='w')dd(id).weight=num0(v);
+  else if(kind==='s')dd(id).steps=num0(v);else if(kind==='w')dd(id).weight=num0(v);else if(kind==='h'&&/^\d{4}-\d\d-\d\d$/.test(id)){const hb=cleanHab(v);if(Object.keys(hb).length)dd(id).hab=hb}else if(kind==='k'&&/^\d{4}-\d\d-\d\d$/.test(id)){const kd=cleanKid(v);if(Object.keys(kd).length)dd(id).kid=kd}
   else if(kind==='c')custom.push(cleanCustom(v));else if(kind==='v')vessels.push(cleanVes(v));else if(kind==='o')over[id]=cleanOver({[id]:v})[id];else if(k==='set')set={...DEF,...v}}
  for(const d in days){days[d].food.sort((x,y)=>x.at-y.at);days[d].act.sort((x,y)=>x.at-y.at)}
  S.days=days;S.custom=custom;S.vessels=vessels;S.over=over;S.set=set;S.ts=m.ts;S.del=m.del;S.idx=idxOf(flatState());saveLocal()}
