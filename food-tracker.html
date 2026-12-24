@@ -150,7 +150,8 @@ details.kid summary{cursor:pointer;font-weight:600;font-size:14px;padding:6px 0}
 .facts{width:100%;font-size:13.5px}
 .facts td,.facts th{padding:4px 6px;white-space:normal}
 .facts td.n,.facts th.n{text-align:end}
-#bcVideo{width:100%;max-height:240px;background:#000;border-radius:10px;object-fit:cover}
+#bcVideo{width:100%;height:220px;background:#000;border-radius:10px;object-fit:cover}
+#bcMsg.st{font-weight:600;color:var(--ink)}
 .warn{background:var(--acc);color:#1d1600;border-radius:8px;padding:6px 8px;font-size:13px}
 </style>
 </head>
@@ -359,7 +360,8 @@ details.kid summary{cursor:pointer;font-weight:600;font-size:14px;padding:6px 0}
   <div class="dlg">
     <div class="hd"><h2 style="font-size:16px">Scan a packet</h2><button id="bcClose" class="sm">Close</button></div>
     <video id="bcVideo" playsinline muted hidden></video>
-    <div class="line"><button class="pri" id="bcCam">Use camera</button></div>
+    <div class="line"><button class="pri" id="bcCam">Scan with camera</button><button id="bcPhoto">Take a photo of the barcode</button><button id="bcStop" hidden>Stop camera</button></div>
+    <input type="file" id="bcFile" accept="image/*" capture="environment" hidden>
     <div class="line"><div><label for="bc-code">Or type the number under the barcode</label><input id="bc-code" type="text" inputmode="numeric" maxlength="14" placeholder="e.g. 8901063010567"></div><button id="bcFind">Look up</button></div>
     <p class="muted" id="bcMsg" style="margin:0">Only the barcode number is sent to Open Food Facts, a free public food database. Nothing else leaves your phone.</p>
     <div id="bcOut"></div>
@@ -1061,6 +1063,8 @@ document.addEventListener('click',e=>{
   if(b.id==='scanOpen'||b.id==='scanOpen2'){openScan();return}
   if(b.id==='bcClose'){$('bc').close();return}
   if(b.id==='bcCam'){startCam();return}
+  if(b.id==='bcStop'){stopCam();bcSay('Camera stopped. Type the number or take a photo.');return}
+  if(b.id==='bcPhoto'){$('bcFile').click();return}
   if(b.id==='bcFind'){lookup($('bc-code').value);return}
   if(b.id==='bcEdit'){showForm(S.bcItem);return}
   if(b.id==='bfSave'){saveForm();return}
@@ -1139,6 +1143,7 @@ for(const id of ['ed-k','ed-p','ed-g'])$(id).addEventListener('input',()=>edDraw
 $('edAdds').addEventListener('input',e=>{const k=e.target.dataset.eadg;if(!k)return;setG(S.edit.ad,k,e.target.value);e.target.closest('.ad').classList.toggle('on',!!S.edit.ad[k]);edDraw(true)});
 $('ed-sh').addEventListener('change',()=>edDraw(true));
 $('bc').addEventListener('close',stopCam);
+$('bcFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';readPhoto(f)});
 $('bc-code').addEventListener('keydown',e=>{if(e.key==='Enter')lookup($('bc-code').value)});
 $('flist').addEventListener('input',e=>{const gk=e.target.dataset.padg;if(gk){setG(S.pad,gk,e.target.value);e.target.closest('.ad').classList.toggle('on',!!S.pad[gk]);const f=food(S.pick);if(f)pickPreview(f);return}if(e.target.id==='pg')S.pgv=e.target.value;else if(e.target.id==='pml'){S.pml=e.target.value;S.pv=''}else return;const f=food(S.pick);if(f)pickPreview(f)});
 function vMl(){if($('v-how').value==='dim'){const D=num($('v-top').value,0),d=num($('v-bot').value,0)||D,h=num($('v-h').value,0);return Math.round(Math.PI*h/12*(D*D+D*d+d*d))}return num($('v-ml').value,0)}
@@ -1491,21 +1496,90 @@ function habKpis(rows){const n=rows.length,c=q=>rows.filter(r=>habOf(r.d)[q]).le
 
 /* ---------- packet scan (Open Food Facts) ---------- */
 const LIM={sugarA:[50,'WHO: under 50 g free sugar a day for an adult, better under 25 g'],sugarC:[25,'American Heart Association: under 25 g added sugar a day for a child'],salt:[5,'WHO: under 5 g salt a day for an adult']};
-let camStream=null,camT=null;
-function openScan(){S.bcItem=null;$('bcOut').innerHTML='';$('bcForm').hidden=true;$('bc-code').value='';$('bcMsg').textContent='Only the barcode number is sent to Open Food Facts, a free public food database. Nothing else leaves your phone.';$('bcCam').hidden=!('BarcodeDetector' in window&&navigator.mediaDevices);if($('bcCam').hidden)$('bcMsg').textContent='Camera scan works in Chrome on Android. Here, type the number under the barcode. Only that number is sent to Open Food Facts.';$('bc').showModal()}
-function stopCam(){clearInterval(camT);camT=null;if(camStream){for(const t of camStream.getTracks())t.stop();camStream=null}const v=$('bcVideo');v.hidden=true;try{v.srcObject=null}catch(e){}}
-async function startCam(){try{const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']});camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=$('bcVideo');v.srcObject=camStream;v.hidden=false;await v.play();$('bcMsg').textContent='Point the camera at the barcode.';
-  camT=setInterval(async()=>{try{const r=await det.detect(v);if(r&&r.length){const c=r[0].rawValue;stopCam();$('bc-code').value=c;lookup(c)}}catch(e){}},300)}
- catch(e){stopCam();$('bcMsg').textContent=e&&e.name==='NotAllowedError'?'Camera permission was not given. Type the number under the barcode instead.':'The camera could not start here. Type the number under the barcode instead.'}}
+/* small EAN-13 / UPC-A / EAN-8 reader for photos and camera frames */
+const EAN_L=[[3,2,1,1],[2,2,2,1],[2,1,2,2],[1,4,1,1],[1,1,3,2],[1,2,3,1],[1,1,1,4],[1,3,1,2],[1,2,1,3],[3,1,1,2]];
+const EAN_G=EAN_L.map(p=>p.slice().reverse());
+const EAN_PAR=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLG','LGLGLG','LGLGGL','LGGLGL'];
+function eanE(set){return set.map(p=>[p[0]+p[1],p[1]+p[2],p[1]])}
+const EAN_EL=eanE(EAN_L),EAN_EG=eanE(EAN_G);
+/* edge-to-edge decoding: robust to bars printed or seen too thick or too thin */
+function eanDigitE(r,i,tab){const s=r[i]+r[i+1]+r[i+2]+r[i+3],k=7/s,x1=(r[i]+r[i+1])*k,x2=(r[i+1]+r[i+2])*k,e1=Math.round(x1),e2=Math.round(x2);const err=Math.abs(x1-e1)+Math.abs(x2-e2);const c=[];for(let d=0;d<10;d++)if(tab[d][0]===e1&&tab[d][1]===e2)c.push(d);if(!c.length)return[-1,9,s];if(c.length===1)return[c[0],err,s];const bw=r[i+1]*k;const pick=Math.abs(bw-tab[c[0]][2])<=Math.abs(bw-tab[c[1]][2])?c[0]:c[1];return[pick,err,s]}
+function eanDigit(r,i,set){const e=eanDigitE(r,i,set===EAN_G?EAN_EG:EAN_EL);if(e[0]>=0&&e[1]<0.9)return[e[0],e[1]*0.8,e[2]];return eanDigitW(r,i,set)}
+function eanDigitW(r,i,set){const s=r[i]+r[i+1]+r[i+2]+r[i+3];let best=-1,be=9;for(let d=0;d<10;d++){const p=set[d];let e=0;for(let k=0;k<4;k++)e+=Math.abs(r[i+k]*7/s-p[k]);if(e<be){be=e;best=d}}return[best,be,s]}
+function eanCheck(c){const n=c.length;let t=0;for(let i=0;i<n-1;i++)t+=Number(c[i])*((n-1-i)%2?3:1);return(10-t%10)%10===Number(c[n-1])}
+function eanRuns(r,st){/* r: run widths, st: index of a dark run that starts the guard */
+ const out=[];
+ // EAN-13: 59 runs
+ if(st+59<=r.length){const seg=r.slice(st,st+59),tot=seg.reduce((a,b)=>a+b,0),u=tot/95;let ok=true;
+  for(const i of [0,1,2,27,28,29,30,31,56,57,58])if(seg[i]<u*0.4||seg[i]>u*2.1){ok=false;break}
+  if(ok){let par='',dg='',err=0;for(let k=0;k<6;k++){const a=eanDigit(seg,3+4*k,EAN_L),b=eanDigit(seg,3+4*k,EAN_G),m=a[1]<=b[1]?a:b;if(m[1]>1.6||Math.abs(m[2]/u-7)>2.6){ok=false;break}par+=a[1]<=b[1]?'L':'G';dg+=m[0];err+=m[1]}
+   if(ok){for(let k=0;k<6;k++){const a=eanDigit(seg,32+4*k,EAN_L);if(a[1]>1.6||Math.abs(a[2]/u-7)>2.6){ok=false;break}dg+=a[0];err+=a[1]}}
+   if(ok){const f=EAN_PAR.indexOf(par);if(f>=0){const c=f+dg;if(eanCheck(c))out.push([c,err])}}}}
+ // EAN-8: 43 runs
+ if(st+43<=r.length){const seg=r.slice(st,st+43),tot=seg.reduce((a,b)=>a+b,0),u=tot/67;let ok=true;
+  for(const i of [0,1,2,19,20,21,22,23,40,41,42])if(seg[i]<u*0.4||seg[i]>u*2.1){ok=false;break}
+  if(ok){let dg='',err=0;for(let k=0;k<4&&ok;k++){const a=eanDigit(seg,3+4*k,EAN_L);if(a[1]>1.6)ok=false;dg+=a[0];err+=a[1]}
+   for(let k=0;k<4&&ok;k++){const a=eanDigit(seg,24+4*k,EAN_L);if(a[1]>1.6)ok=false;dg+=a[0];err+=a[1]}
+   if(ok&&eanCheck(dg))out.push([dg,err+1])}}
+ return out}
+function eanLine(px){/* px: array of grey values along one line */
+ const n=px.length;if(n<60)return[];const res=[];
+ const pre=new Float64Array(n+1);for(let i=0;i<n;i++)pre[i+1]=pre[i]+px[i];
+ let mn=255,mx=0;for(let i=0;i<n;i++){if(px[i]<mn)mn=px[i];if(px[i]>mx)mx=px[i]}if(mx-mn<40)return[];
+ for(const [w,hy] of [[Math.max(8,n>>4),0.04],[Math.max(16,n>>3),0.04],[0,0.04],[Math.max(8,n>>4),0]]){
+  const th=new Float64Array(n);for(let i=0;i<n;i++){if(w){const a=Math.max(0,i-w),b=Math.min(n,i+w+1);th[i]=(pre[b]-pre[a])/(b-a)}else th[i]=(mn+mx)/2}
+  /* edges with sub-pixel position */
+  const edges=[0],cols=[];let c=px[0]<th[0]?1:0;cols.push(c);
+  const hm=(mx-mn)*hy;for(let i=1;i<n;i++){const ci=c?(px[i]>th[i]+hm?0:1):(px[i]<th[i]-hm?1:0);if(ci!==c){const d0=px[i-1]-th[i-1],d1=px[i]-th[i];const t=d0===d1?0.5:d0/(d0-d1);edges.push(i-1+Math.min(1,Math.max(0,t)));c=ci;cols.push(c)}}edges.push(n);
+  const runs0=[];for(let i=1;i<edges.length;i++)runs0.push(edges[i]-edges[i-1]);
+  for(const rev of [false,true]){const runs=rev?runs0.slice().reverse():runs0,col=rev?cols.slice().reverse():cols;
+   for(let s=0;s<runs.length;s++){if(!col[s])continue;/* need a quiet zone before */const q=s>0?runs[s-1]:0;if(s>0&&q<runs[s]*2)continue;for(const r of eanRuns(runs,s))res.push(r)}}}
+ return res}
+function eanDecode(g,w,h){/* g: Uint8 grey, row-major */
+ const votes={};const add=list=>{for(const [c,e] of list)votes[c]=(votes[c]||0)+1/(1+e)};
+ const lines=24;
+ for(let k=0;k<lines;k++){const y=Math.floor(h*(0.15+0.7*k/(lines-1)));for(const av of [0,2]){const row=new Array(w);for(let x=0;x<w;x++){let t=0,c=0;for(let dy=-av;dy<=av;dy++){const yy=y+dy;if(yy>=0&&yy<h){t+=g[yy*w+x];c++}}row[x]=t/c}add(eanLine(row))}}
+ for(let k=0;k<lines;k++){const x=Math.floor(w*(0.15+0.7*k/(lines-1)));for(const av of [0,2]){const col=new Array(h);for(let y=0;y<h;y++){let t=0,c=0;for(let dx=-av;dx<=av;dx++){const xx=x+dx;if(xx>=0&&xx<w){t+=g[y*w+xx];c++}}col[y]=t/c}add(eanLine(col))}}
+ let best=null,bv=0;for(const c in votes)if(votes[c]>bv){bv=votes[c];best=c}
+ if(!best)return null;if(best.length===13&&best[0]==='0'){}/* UPC-A is EAN-13 with a leading 0; keep 13 digits */
+ return bv>=0.5?best:null}
+function greyOf(ctx,w,h){const d=ctx.getImageData(0,0,w,h).data,g=new Uint8Array(w*h);for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=(d[j]*30+d[j+1]*59+d[j+2]*11)/100;return g}
+
+let camStream=null,camT=null,camDet=null,camLast='',camStart=0,camBusy=false;
+const camOK=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+function bcSay(m,strong){const e=$('bcMsg');e.textContent=m;e.classList.toggle('st',!!strong)}
+function openScan(){S.bcItem=null;$('bcOut').innerHTML='';$('bcForm').hidden=true;$('bc-code').value='';$('bcCam').hidden=!camOK();$('bcStop').hidden=true;
+ bcSay((camOK()?'Tap Scan with camera and hold the barcode across the screen, or take a photo of it. ':'')+'You can also type the number printed under the barcode. Only that number is sent to Open Food Facts, a free public food database.');$('bc').showModal()}
+function stopCam(){clearInterval(camT);camT=null;camBusy=false;if(camStream){for(const t of camStream.getTracks())t.stop();camStream=null}const v=$('bcVideo');v.hidden=true;try{v.srcObject=null}catch(e){}$('bcStop').hidden=true;$('bcCam').hidden=!camOK()}
+async function makeDet(){try{if(!('BarcodeDetector' in window))return null;const f=await BarcodeDetector.getSupportedFormats();const want=['ean_13','ean_8','upc_a','upc_e'].filter(x=>f.includes(x));return want.length?new BarcodeDetector({formats:want}):null}catch(e){return null}}
+function gotCode(c,how){stopCam();try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}$('bc-code').value=c;bcSay('Read barcode '+c+(how?' '+how:'')+'. Looking it up…',true);lookup(c)}
+function frameGrey(src,sw,sh,maxW){const sc=Math.min(1,maxW/sw),w=Math.max(1,Math.round(sw*sc)),h=Math.max(1,Math.round(sh*sc));const cv=document.createElement('canvas');cv.width=w;cv.height=h;const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.drawImage(src,0,0,w,h);return{g:greyOf(ctx,w,h),w,h,cv}}
+async function startCam(){stopCam();camDet=await makeDet();camLast='';
+ try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})}
+ catch(e){const n=e&&e.name;bcSay(n==='NotAllowedError'||n==='SecurityError'?'The camera is blocked for this page. In Chrome, tap the icon to the left of the web address, then Permissions, Camera, Allow. Or take a photo, or type the number.':n==='NotFoundError'||n==='OverconstrainedError'?'No camera was found. Take a photo or type the number under the barcode.':'The camera could not start ('+(n||'error')+'). Take a photo or type the number under the barcode.',true);return}
+ const v=$('bcVideo');v.srcObject=camStream;v.hidden=false;$('bcCam').hidden=true;$('bcStop').hidden=false;try{await v.play()}catch(e){}
+ camStart=Date.now();bcSay('Looking for the barcode. Hold the packet 10 to 20 cm away in good light, with the barcode across the screen.',true);
+ camT=setInterval(async()=>{if(camBusy||!camStream||!v.videoWidth)return;camBusy=true;try{
+   if(camDet){try{const r=await camDet.detect(v);if(r&&r.length&&/^\d{6,14}$/.test(r[0].rawValue)){gotCode(r[0].rawValue);return}}catch(e){}}
+   const fr=frameGrey(v,v.videoWidth,v.videoHeight,960),c=eanDecode(fr.g,fr.w,fr.h);
+   if(c){if(c===camLast){gotCode(c);return}camLast=c}
+   const sec=(Date.now()-camStart)/1000;if(sec>15&&sec<16.5)bcSay('Not read yet. Move the packet a little closer or further until the lines look sharp, tilt it away from glare, or tap Take a photo. You can also type the number.',true)
+  }finally{camBusy=false}},350)}
+async function readPhoto(file){if(!file)return;stopCam();bcSay('Reading the photo…',true);const url=URL.createObjectURL(file);
+ try{const img=new Image();await new Promise((ok,bad)=>{img.onload=ok;img.onerror=bad;img.src=url});const det=await makeDet();
+  for(const mw of [1600,1000,700]){const fr=frameGrey(img,img.naturalWidth,img.naturalHeight,mw);if(det){try{const r=await det.detect(fr.cv);if(r&&r.length&&/^\d{6,14}$/.test(r[0].rawValue)){gotCode(r[0].rawValue,'from the photo');return}}catch(e){}}const c=eanDecode(fr.g,fr.w,fr.h);if(c){gotCode(c,'from the photo');return}}
+  bcSay('Could not read the barcode in this photo. Take it again closer, with the barcode filling most of the width and in focus, or type the number under the barcode.',true)}
+ catch(e){bcSay('That photo could not be opened. Try again, or type the number under the barcode.',true)}
+ finally{URL.revokeObjectURL(url)}}
 const codeOk=c=>/^\d{6,14}$/.test(c);
-async function lookup(raw){const c=String(raw||'').replace(/\D/g,'');if(!codeOk(c)){$('bcMsg').textContent='Type the 8 to 14 digit number under the barcode.';return}
- const mine=S.custom.find(x=>x.bc===c);if(mine){showItem(food(mine.id),'saved');return}
- $('bcMsg').textContent='Looking up '+c+'…';$('bcOut').innerHTML='';$('bcForm').hidden=true;
+async function lookup(raw){const c=String(raw||'').replace(/\D/g,'');if(!codeOk(c)){bcSay('Type the 8 to 14 digit number under the barcode.',true);return}
+ const mine=S.custom.find(x=>x.bc===c||x.bc==='0'+c||'0'+x.bc===c);if(mine){showItem(food(mine.id),'saved');return}
+ bcSay('Looking up '+c+'…',true);$('bcOut').innerHTML='';$('bcForm').hidden=true;
  try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+c+'.json?fields=code,product_name,product_name_en,brands,quantity,serving_size,serving_quantity,nutriments',{cache:'no-store'});
   if(r.status===404){notFound(c);return}if(!r.ok)throw new Error('http '+r.status);const j=await r.json();if(!j||j.status!==1||!j.product){notFound(c);return}
   const it=fromOff(c,j.product);showItem(it,'off')}
- catch(e){$('bcMsg').textContent='Could not reach Open Food Facts just now. You can enter the values from the label below.';S.bcItem={bc:c,n:'',h:{},src:'label'};showForm(S.bcItem)}}
-function notFound(c){$('bcMsg').textContent='This packet is not in Open Food Facts yet. Enter the values from the label once, and it will be remembered on this phone and your PC.';S.bcItem={bc:c,n:'',h:{},src:'label'};showForm(S.bcItem)}
+ catch(e){bcSay('Could not reach Open Food Facts just now. You can enter the values from the label below.',true);S.bcItem={bc:c,n:'',h:{},src:'label'};showForm(S.bcItem)}}
+function notFound(c){bcSay('This packet is not in Open Food Facts yet. Enter the values from the label once, and it will be remembered on this phone and your PC.',true);S.bcItem={bc:c,n:'',h:{},src:'label'};showForm(S.bcItem)}
 const nv=(o,k)=>{const v=o&&o[k];return v===undefined||v===null||v===''||!isFinite(Number(v))?null:Number(v)};
 function fromOff(c,p){const n=p.nutriments||{};let k=nv(n,'energy-kcal_100g');if(k===null&&nv(n,'energy_100g')!==null)k=nv(n,'energy_100g')/4.184;let sa=nv(n,'salt_100g');if(sa===null&&nv(n,'sodium_100g')!==null)sa=nv(n,'sodium_100g')*2.5;
  const g2m=v=>v===null?null:v*1000;const h={k,p:nv(n,'proteins_100g'),su:nv(n,'sugars_100g'),fa:nv(n,'fat_100g'),sf:nv(n,'saturated-fat_100g'),sa,fi:nv(n,'fiber_100g'),ca:g2m(nv(n,'calcium_100g')),fe:g2m(nv(n,'iron_100g'))};
@@ -1527,7 +1601,7 @@ function packHtml(it,short){const h=it.h||{},sv=perServ(it),pc=num0(it.pc),at=v=
   (share.length?'<p class="muted" style="margin:6px 0 0;font-size:12.5px">'+share.map(esc).join('<br>')+'</p>':'')+
   (miss.length?'<p class="warn" style="margin:6px 0 0">Not known for this packet: '+esc(miss.join(', '))+'. Check the label before relying on it.</p>':'')+
   '<p class="muted" style="margin:6px 0 0;font-size:12px">'+(it.src==='off'?'From Open Food Facts, filled in by volunteers. The label on your packet is the final word.':'From the label values you entered.')+'</p></div>'}
-function showItem(it,how){S.bcItem=it;$('bcForm').hidden=true;$('bcMsg').textContent=how==='saved'?'You saved this packet before.':'Found in Open Food Facts.';
+function showItem(it,how){S.bcItem=it;$('bcForm').hidden=true;bcSay(how==='saved'?'You saved this packet before.':'Found in Open Food Facts.',true);
  const ok=it.h&&it.h.k!==null&&it.h.k!==undefined;
  $('bcOut').innerHTML=packHtml(it,false)+'<div class="line" style="margin-top:8px">'+(ok?'<button class="pri" id="bcLog" data-id="'+esc(how==='saved'?it.id:saveItem(it))+'">Log it</button>':'')+'<button id="bcEdit">Correct values</button></div>'+(ok?'':'<p class="warn">The kcal is missing, so it cannot be logged yet. Tap Correct values and copy them from the label.</p>')}
 function saveItem(it){const id='b_'+it.bc,pc=num0(it.pc),sv=num0(it.sv),h=it.h||{};const per=Math.round((pc&&sv?sv/pc:sv||100)*10)/10;const c=cleanCustom({id,n:it.n||'Packet '+it.bc,s:pc&&sv?'1 piece ('+r1(per)+' g)':sv?'1 serving ('+r1(sv)+' g)':'100 g',k:num0(h.k)*per/100,p:num0(h.p)*per/100,g:per,bc:it.bc,pc,sv,src:it.src,h});
